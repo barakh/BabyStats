@@ -1,0 +1,454 @@
+import http.server
+import socketserver
+import urllib.parse
+import json
+import os
+from datetime import datetime
+import generate_dashboard
+
+PORT = 8000
+HTML_FILE_PATH = "/home/burek/Documents/Snow/baby_status_analysis.html"
+FEEDINGS_MANUAL = "/home/burek/Documents/Snow/feedings_manual.json"
+DIAPERS_MANUAL = "/home/burek/Documents/Snow/diapers_manual.json"
+MEASUREMENTS_MANUAL = "/home/burek/Documents/Snow/measurements_manual.json"
+
+def load_manual_json(path):
+    if os.path.exists(path):
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except Exception:
+            return []
+    return []
+
+def save_manual_json(path, data):
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+def append_to_manual_json(path, entry):
+    data = load_manual_json(path)
+    data.append(entry)
+    save_manual_json(path, data)
+
+class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        url_parsed = urllib.parse.urlparse(self.path)
+        path = url_parsed.path
+
+        if path == "/" or path == "/index.html" or path == "/status":
+            # Force regeneration of dashboard before serving, to ensure it's always up to date
+            try:
+                generate_dashboard.run_analysis()
+            except Exception as e:
+                print(f"Error regenerating dashboard: {e}")
+
+            if os.path.exists(HTML_FILE_PATH):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                with open(HTML_FILE_PATH, 'rb') as f:
+                    self.wfile.write(f.read())
+            else:
+                self.send_response(404)
+                self.end_headers()
+                self.wfile.write(b"HTML dashboard file not found. Please run generate_dashboard.py first.")
+
+        elif path == "/add":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            
+            # Serve the Add Measurement Page
+            add_page_html = self.get_add_page_html()
+            self.wfile.write(add_page_html.encode('utf-8'))
+        else:
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(b"404 Not Found")
+
+    def do_POST(self):
+        url_parsed = urllib.parse.urlparse(self.path)
+        path = url_parsed.path
+
+        if path == "/add" or path == "/add_measurement":
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length).decode('utf-8')
+            params = urllib.parse.parse_qs(post_data)
+
+            # Extract fields common to all events
+            event_type = params.get('event_type', [''])[0]
+            date_val = params.get('date', [datetime.now().strftime('%Y-%m-%d')])[0]
+            time_val = params.get('time', [datetime.now().strftime('%H:%M')])[0]
+            sender = params.get('sender', [''])[0]
+            if sender == "Other":
+                sender = params.get('sender_other', [''])[0] or "אחר"
+
+            timestamp = f"{date_val}T{time_val}:00"
+
+            # Create specific dict based on event type
+            if event_type == "feeding":
+                feed_type = params.get('feed_type', ['unspecified_bottle'])[0]
+                amount_ml = params.get('amount_ml', [''])[0]
+                duration_min = params.get('duration_min', [''])[0]
+
+                amount_ml = int(amount_ml) if amount_ml else None
+                duration_min = int(duration_min) if duration_min else None
+
+                # Build Hebrew description text
+                type_hebrew = {
+                    'formula': 'תמ"ל 🍼',
+                    'breast_milk': 'חלב אם שאוב 🥛',
+                    'colostrum': 'קולוסטרום 🌟',
+                    'breastfeeding': 'הנקה ישירה 🫶🏻',
+                    'unspecified_bottle': 'בקבוק כללי 🍼'
+                }.get(feed_type, 'האכלה')
+
+                desc = f"האכלה: "
+                if feed_type == "breastfeeding":
+                    desc += f"הנקה ישירה"
+                    if duration_min:
+                        desc += f" של {duration_min} דק'"
+                else:
+                    desc += f"{amount_ml} מ\"ל"
+                    if feed_type != "unspecified_bottle":
+                        desc += f" ({type_hebrew})"
+
+                entry = {
+                    'type': 'feeding',
+                    'timestamp': timestamp,
+                    'date': date_val,
+                    'time': time_val,
+                    'feed_type': feed_type,
+                    'amount_ml': amount_ml,
+                    'duration_min': duration_min,
+                    'sender': sender,
+                    'text': desc
+                }
+                append_to_manual_json(FEEDINGS_MANUAL, entry)
+
+            elif event_type == "diaper":
+                pee = 'pee' in params
+                poop = 'poop' in params
+                details = params.get('details', [''])[0]
+
+                desc = "חיתול: "
+                parts = []
+                if pee: parts.append("💦 פיפי")
+                if poop: parts.append("💩 קקי")
+                desc += " + ".join(parts) if parts else "החלפה נקייה"
+                if details:
+                    desc += f" ({details})"
+
+                entry = {
+                    'type': 'diaper',
+                    'timestamp': timestamp,
+                    'date': date_val,
+                    'time': time_val,
+                    'pee': pee,
+                    'poop': poop,
+                    'details': desc,
+                    'sender': sender,
+                    'text': desc
+                }
+                append_to_manual_json(DIAPERS_MANUAL, entry)
+
+            elif event_type == "weight":
+                weight_val = params.get('weight_g', [''])[0]
+                if weight_val:
+                    weight_val = int(weight_val)
+                    desc = f"משקל בפועל: {weight_val} גרם"
+                    entry = {
+                        'type': 'weight',
+                        'timestamp': timestamp,
+                        'date': date_val,
+                        'time': time_val,
+                        'value': weight_val,
+                        'unit': 'g',
+                        'sender': sender,
+                        'text': desc
+                    }
+                    append_to_manual_json(MEASUREMENTS_MANUAL, entry)
+
+            elif event_type == "bilirubin":
+                bili_val = params.get('bilirubin_val', [''])[0]
+                if bili_val:
+                    bili_val = float(bili_val)
+                    desc = f"בילירובין: {bili_val} mg/dL"
+                    entry = {
+                        'type': 'bilirubin',
+                        'timestamp': timestamp,
+                        'date': date_val,
+                        'time': time_val,
+                        'value': bili_val,
+                        'sender': sender,
+                        'text': desc
+                    }
+                    append_to_manual_json(MEASUREMENTS_MANUAL, entry)
+
+            # Instantly regenerate dashboard so they see the change immediately
+            try:
+                generate_dashboard.run_analysis()
+                print("Dashboard updated successfully after manual entry.")
+            except Exception as e:
+                print(f"Error regenerating dashboard: {e}")
+
+            # Send 303 Redirect to Status page
+            self.send_response(303)
+            self.send_header('Location', '/')
+            self.end_headers()
+        else:
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(b"404 Not Found")
+
+    def get_add_page_html(self):
+        now = datetime.now()
+        curr_date = now.strftime('%Y-%m-%d')
+        curr_time = now.strftime('%H:%M')
+
+        return f"""<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הוספת מדד חדש - בייבי סנואו ❄️✍️</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Heebo -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {{
+            font-family: 'Heebo', sans-serif;
+            background-color: #f1f5f9;
+        }}
+        .tab-btn.active {{
+            background-color: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+        }}
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg py-6 px-6 rounded-b-[2rem]">
+        <div class="max-w-2xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">❄️✍️</span>
+                <div>
+                    <h1 class="text-xl font-black">הוספת מדד - בייבי סנואו</h1>
+                    <p class="text-xs text-blue-100">הוספת נתונים חדשים ישירות ללוח הבקרה</p>
+                </div>
+            </div>
+            <a href="/" class="bg-white/15 text-white hover:bg-white/25 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-white/10">
+                ↩️ חזרה לדוח
+            </a>
+        </div>
+    </header>
+
+    <!-- Form Container -->
+    <main class="max-w-2xl w-full mx-auto px-4 py-8 flex-grow">
+        <div class="bg-white rounded-3xl p-6 shadow-xl border border-slate-100">
+            
+            <!-- Type Tabs Selector -->
+            <div class="grid grid-cols-4 gap-2 mb-8 bg-slate-100 p-1.5 rounded-2xl">
+                <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>🍼</span> האכלה
+                </button>
+                <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>🍑</span> חיתול
+                </button>
+                <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>⚖️</span> משקל
+                </button>
+                <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>☀️</span> בילירובין
+                </button>
+            </div>
+
+            <!-- Single Form -->
+            <form action="/add" method="POST" class="space-y-6">
+                <!-- Hidden Field to pass active event_type -->
+                <input type="hidden" name="event_type" id="event_type" value="feeding">
+
+                <!-- 1. Metadata Fields (Common for all) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" for="date">תאריך</label>
+                        <input type="date" name="date" id="date" value="{curr_date}" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" for="time">שעה</label>
+                        <input type="time" name="time" id="time" value="{curr_time}" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" for="sender">הורה מדווח</label>
+                        <select name="sender" id="sender" onchange="toggleSenderOther()" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Barak">Barak 👨</option>
+                            <option value="תמר Wonder Woman">תמר Wonder Woman 🦸‍♀️</option>
+                            <option value="Other">אחר...</option>
+                        </select>
+                        <input type="text" name="sender_other" id="sender_other" placeholder="שם המדווח" class="hidden mt-2 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- 2. Feeding Specific Section -->
+                <div id="section-feeding" class="form-section space-y-4">
+                    <h3 class="text-sm font-bold text-blue-600 border-b border-blue-50 pb-1">🍼 פרטי האכלה</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1" for="feed_type">סוג האכלה</label>
+                            <select name="feed_type" id="feed_type" onchange="toggleFeedingFields()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="breast_milk">חלב אם שאוב 🥛</option>
+                                <option value="formula">תמ"ל (נוטרילון/סימילאק מפורק) 🍼</option>
+                                <option value="colostrum">קולוסטרום 🌟</option>
+                                <option value="breastfeeding">הנקה ישירה (ציצי) 🫶🏻</option>
+                                <option value="unspecified_bottle">בקבוק כללי (סוג לא מצוין) 🍼</option>
+                            </select>
+                        </div>
+                        <div id="field-amount_ml">
+                            <label class="block text-xs font-bold text-slate-500 mb-1" for="amount_ml">כמות (מ"ל / cc)</label>
+                            <input type="number" name="amount_ml" id="amount_ml" placeholder="לדוגמה: 30" min="1" max="150" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div id="field-duration_min" class="hidden">
+                            <label class="block text-xs font-bold text-slate-500 mb-1" for="duration_min">משך הנקה (בדקות)</label>
+                            <input type="number" name="duration_min" id="duration_min" placeholder="לדוגמה: 15" min="1" max="120" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Diaper Specific Section -->
+                <div id="section-diaper" class="form-section hidden space-y-4">
+                    <h3 class="text-sm font-bold text-orange-600 border-b border-orange-50 pb-1">🍑 פרטי חיתול</h3>
+                    <div class="grid grid-cols-2 gap-4 p-4 bg-orange-500/5 rounded-2xl border border-orange-100">
+                        <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-orange-500 transition shadow-sm">
+                            <input type="checkbox" name="pee" id="pee" checked class="w-5 h-5 rounded-md text-blue-500 focus:ring-blue-500">
+                            <span class="text-sm font-bold text-slate-700">💦 פיפי</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-orange-500 transition shadow-sm">
+                            <input type="checkbox" name="poop" id="poop" class="w-5 h-5 rounded-md text-amber-700 focus:ring-amber-500">
+                            <span class="text-sm font-bold text-slate-700">💩 קקי</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" for="details">הערות / צבע / תיאור</label>
+                        <input type="text" name="details" id="details" placeholder="לדוגמה: קקי גדול חרדלי, הרבה פוקים" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- 4. Weight Specific Section -->
+                <div id="section-weight" class="form-section hidden space-y-4">
+                    <h3 class="text-sm font-bold text-emerald-600 border-b border-emerald-50 pb-1">⚖️ פרטי משקל</h3>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" for="weight_g">משקל בגרמים (g)</label>
+                        <input type="number" name="weight_g" id="weight_g" placeholder="לדוגמה: 2950" min="2000" max="5000" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <span class="text-[10px] text-slate-400 mt-1 block">הזן את המשקל המדויק כפי שנמדד (למשל 2950 עבור 2.95 ק"ג)</span>
+                    </div>
+                </div>
+
+                <!-- 5. Bilirubin Specific Section -->
+                <div id="section-bilirubin" class="form-section hidden space-y-4">
+                    <h3 class="text-sm font-bold text-violet-600 border-b border-violet-50 pb-1">☀️ רמת בילירובין</h3>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" for="bilirubin_val">רמת בילירובין (mg/dL)</label>
+                        <input type="number" step="0.1" name="bilirubin_val" id="bilirubin_val" placeholder="לדוגמה: 11.5" min="1" max="25" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg hover:shadow-xl transition transform active:scale-[0.98] text-base flex justify-center items-center gap-2">
+                    <span>💾</span> שמירה ועדכון הדוח
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-xs text-slate-400">
+        בייבי סנואו ❄️ מעקב מדדים קל ונוח להורים
+    </footer>
+
+    <!-- Tab Logic Script -->
+    <script>
+        function switchTab(tabName) {{
+            // Update hidden input
+            document.getElementById('event_type').value = tabName;
+
+            // Highlight active button
+            document.querySelectorAll('.tab-btn').forEach(btn => {{
+                btn.classList.remove('active');
+            }});
+            document.getElementById('tab-' + tabName).classList.add('active');
+
+            // Hide/Show sections
+            document.querySelectorAll('.form-section').forEach(sect => {{
+                sect.classList.add('hidden');
+            }});
+            document.getElementById('section-' + tabName).classList.remove('hidden');
+
+            // Toggle specific requirements
+            if (tabName === 'feeding') {{
+                toggleFeedingFields();
+            }} else if (tabName === 'weight') {{
+                document.getElementById('weight_g').required = true;
+                document.getElementById('bilirubin_val').required = false;
+                document.getElementById('amount_ml').required = false;
+            }} else if (tabName === 'bilirubin') {{
+                document.getElementById('weight_g').required = false;
+                document.getElementById('bilirubin_val').required = true;
+                document.getElementById('amount_ml').required = false;
+            }} else {{
+                document.getElementById('weight_g').required = false;
+                document.getElementById('bilirubin_val').required = false;
+                document.getElementById('amount_ml').required = false;
+            }}
+        }}
+
+        function toggleFeedingFields() {{
+            const feedType = document.getElementById('feed_type').value;
+            const amtField = document.getElementById('field-amount_ml');
+            const durField = document.getElementById('field-duration_min');
+
+            if (feedType === 'breastfeeding') {{
+                amtField.classList.add('hidden');
+                durField.classList.remove('hidden');
+                document.getElementById('amount_ml').required = false;
+            }} else {{
+                amtField.classList.remove('hidden');
+                durField.classList.add('hidden');
+                document.getElementById('amount_ml').required = true;
+            }}
+        }}
+
+        function toggleSenderOther() {{
+            const sender = document.getElementById('sender').value;
+            const otherInput = document.getElementById('sender_other');
+            if (sender === 'Other') {{
+                otherInput.classList.remove('hidden');
+                otherInput.required = true;
+            }} else {{
+                otherInput.classList.add('hidden');
+                otherInput.required = false;
+            }}
+        }}
+
+        // Run on load
+        toggleFeedingFields();
+    </script>
+</body>
+</html>
+"""
+
+def run_server():
+    # Make sure standard socket server allows address reuse to avoid port binding errors on restarts
+    socketserver.TCPServer.allow_reuse_address = True
+    with socketserver.TCPServer(("", PORT), BabyStatusHandler) as httpd:
+        print(f"HTTP Server running at http://localhost:{PORT}")
+        print("Ready for parents to view dashboard at '/' and add measurements at '/add'")
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("\nShutting down server...")
+
+if __name__ == "__main__":
+    run_server()

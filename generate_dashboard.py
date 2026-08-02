@@ -6,7 +6,9 @@ from datetime import datetime, timedelta
 feedings_path = "/home/burek/Documents/Snow/feedings.json"
 diapers_path = "/home/burek/Documents/Snow/diapers.json"
 measurements_path = "/home/burek/Documents/Snow/measurements.json"
-all_events_path = "/home/burek/Documents/Snow/all_events.json"
+feedings_manual_path = "/home/burek/Documents/Snow/feedings_manual.json"
+diapers_manual_path = "/home/burek/Documents/Snow/diapers_manual.json"
+measurements_manual_path = "/home/burek/Documents/Snow/measurements_manual.json"
 output_html_path = "/home/burek/Documents/Snow/baby_status_analysis.html"
 
 def load_json(path):
@@ -16,10 +18,18 @@ def load_json(path):
     return []
 
 def run_analysis():
-    feedings = load_json(feedings_path)
-    diapers = load_json(diapers_path)
-    measurements = load_json(measurements_path)
-    all_events = load_json(all_events_path)
+    feedings = load_json(feedings_path) + load_json(feedings_manual_path)
+    diapers = load_json(diapers_path) + load_json(diapers_manual_path)
+    measurements = load_json(measurements_path) + load_json(measurements_manual_path)
+    
+    # Sort them chronologically
+    feedings.sort(key=lambda x: x['timestamp'])
+    diapers.sort(key=lambda x: x['timestamp'])
+    measurements.sort(key=lambda x: x['timestamp'])
+    
+    # Construct all_events dynamically by merging and sorting
+    all_events = feedings + diapers + measurements
+    all_events.sort(key=lambda x: x['timestamp'])
 
     # 1. Define date range dynamically based on all events
     all_dates = [ev['date'] for ev in all_events if 'date' in ev]
@@ -258,18 +268,23 @@ def run_analysis():
 
     <!-- Header Section -->
     <header class="bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white shadow-lg py-8 px-6 mb-8 rounded-b-[2rem]">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-            <div class="flex items-center gap-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
                 <span class="text-5xl animate-bounce">❄️</span>
                 <div>
                     <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">מדדי בייבי סנואו</h1>
                     <p class="text-blue-100 mt-1 font-light">ניתוח נתונים, גרפים ותובנות מהצ'אט המשפחתי ({start_date_formatted} - {end_date_formatted})</p>
                 </div>
             </div>
-            <div class="bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/20 text-center md:text-right">
-                <div class="text-xs uppercase tracking-wider text-blue-200">סטטוס עדכני</div>
-                <div class="text-xl font-bold mt-0.5">פעיל ומבסוט מהחיים 😎</div>
-                <div class="text-xs text-blue-100 mt-1">{len(dates)} ימים של מעקב מושלם</div>
+            <div class="flex items-center gap-4">
+                <a href="/add" class="bg-white/15 text-white hover:bg-white/25 px-5 py-3 rounded-2xl font-bold shadow-md border border-white/20 transition flex items-center gap-2 text-sm sm:text-base">
+                    <span>✍️</span> הוספת מדד חדש
+                </a>
+                <div class="bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/20 text-center md:text-right hidden sm:block">
+                    <div class="text-xs uppercase tracking-wider text-blue-200">סטטוס עדכני</div>
+                    <div class="text-xl font-bold mt-0.5">פעיל ומבסוט מהחיים 😎</div>
+                    <div class="text-xs text-blue-100 mt-1">{len(dates)} ימים של מעקב מושלם</div>
+                </div>
             </div>
         </div>
     </header>
