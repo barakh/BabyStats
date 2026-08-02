@@ -1,0 +1,801 @@
+import json
+import os
+from datetime import datetime, timedelta
+
+# Define file paths
+feedings_path = "/home/burek/Documents/Snow/feedings.json"
+diapers_path = "/home/burek/Documents/Snow/diapers.json"
+measurements_path = "/home/burek/Documents/Snow/measurements.json"
+all_events_path = "/home/burek/Documents/Snow/all_events.json"
+output_html_path = "/home/burek/Documents/Snow/baby_status_analysis.html"
+
+def load_json(path):
+    if os.path.exists(path):
+        with open(path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return []
+
+def run_analysis():
+    feedings = load_json(feedings_path)
+    diapers = load_json(diapers_path)
+    measurements = load_json(measurements_path)
+    all_events = load_json(all_events_path)
+
+    # 1. Define date range dynamically based on all events
+    all_dates = [ev['date'] for ev in all_events if 'date' in ev]
+    start_date = min(all_dates) if all_dates else "2026-07-14"
+    end_date = max(all_dates) if all_dates else "2026-08-02"
+    
+    # Generate all dates in range
+    dates = []
+    curr = datetime.strptime(start_date, "%Y-%m-%d")
+    end = datetime.strptime(end_date, "%Y-%m-%d")
+    while curr <= end:
+        dates.append(curr.strftime("%Y-%m-%d"))
+        curr += timedelta(days=1)
+
+    # 2. Daily totals initialization
+    daily_data = {d: {
+        'date': d,
+        'date_formatted': datetime.strptime(d, "%Y-%m-%d").strftime("%d/%m"),
+        'formula': 0,
+        'breast_milk': 0,
+        'colostrum': 0,
+        'mixed': 0,
+        'unspecified_bottle': 0,
+        'total_ml': 0,
+        'breastfeeding_count': 0,
+        'pee_count': 0,
+        'poop_count': 0,
+        'weight': None,
+        'bilirubin': None
+    } for d in dates}
+
+    # Populate feedings
+    for f in feedings:
+        d = f['date']
+        if d in daily_data:
+            amt = f['amount_ml']
+            t = f['feed_type']
+            if t == 'formula':
+                daily_data[d]['formula'] += amt if amt else 0
+                daily_data[d]['total_ml'] += amt if amt else 0
+            elif t == 'breast_milk':
+                daily_data[d]['breast_milk'] += amt if amt else 0
+                daily_data[d]['total_ml'] += amt if amt else 0
+            elif t == 'colostrum':
+                daily_data[d]['colostrum'] += amt if amt else 0
+                daily_data[d]['total_ml'] += amt if amt else 0
+            elif t == 'mixed':
+                daily_data[d]['mixed'] += amt if amt else 0
+                daily_data[d]['total_ml'] += amt if amt else 0
+            elif t == 'unspecified_bottle':
+                daily_data[d]['unspecified_bottle'] += amt if amt else 0
+                daily_data[d]['total_ml'] += amt if amt else 0
+            elif t == 'breastfeeding':
+                daily_data[d]['breastfeeding_count'] += 1
+
+    # Populate diapers
+    for dp in diapers:
+        d = dp['date']
+        if d in daily_data:
+            if dp['pee']:
+                daily_data[d]['pee_count'] += 1
+            if dp['poop']:
+                daily_data[d]['poop_count'] += 1
+
+    # Populate measurements
+    # We carry forward weight and bilirubin if there are gaps for visualization, 
+    # but for raw plotting we only use actual measurements.
+    weights_logged = {}
+    bilirubin_logged = {}
+    for m in measurements:
+        d = m['date']
+        if d in daily_data:
+            if m['type'] == 'weight':
+                daily_data[d]['weight'] = m['value']
+                weights_logged[d] = m['value']
+            elif m['type'] == 'bilirubin':
+                daily_data[d]['bilirubin'] = m['value']
+                bilirubin_logged[d] = m['value']
+
+    # Initialize all weight_estimate fields to None
+    for d in dates:
+        daily_data[d]['weight_estimate'] = None
+
+    # Calculate weight estimates (interpolation and extrapolation)
+    logged_dates = sorted(list(weights_logged.keys()))
+    daily_rate = 8.57  # fallback average rate (grams per day)
+    if len(logged_dates) >= 2:
+        first_d_str = logged_dates[0]
+        last_d_str = logged_dates[-1]
+        first_dt = datetime.strptime(first_d_str, "%Y-%m-%d")
+        last_dt = datetime.strptime(last_d_str, "%Y-%m-%d")
+        
+        # Calculate daily rate from first to last
+        total_days = (last_dt - first_dt).days
+        total_weight_diff = weights_logged[last_d_str] - weights_logged[first_d_str]
+        daily_rate = total_weight_diff / total_days if total_days > 0 else 10.0
+        
+        for d in dates:
+            curr_dt = datetime.strptime(d, "%Y-%m-%d")
+            if d in weights_logged:
+                daily_data[d]['weight_estimate'] = weights_logged[d]
+            elif curr_dt < first_dt:
+                days_diff = (first_dt - curr_dt).days
+                daily_data[d]['weight_estimate'] = round(weights_logged[first_d_str] - daily_rate * days_diff, 1)
+            elif curr_dt > last_dt:
+                days_diff = (curr_dt - last_dt).days
+                daily_data[d]['weight_estimate'] = round(weights_logged[last_d_str] + daily_rate * days_diff, 1)
+            else:
+                d1 = max([ld for ld in logged_dates if ld < d])
+                d2 = min([ld for ld in logged_dates if ld > d])
+                dt1 = datetime.strptime(d1, "%Y-%m-%d")
+                dt2 = datetime.strptime(d2, "%Y-%m-%d")
+                
+                span_days = (dt2 - dt1).days
+                elapsed_days = (curr_dt - dt1).days
+                w1 = weights_logged[d1]
+                w2 = weights_logged[d2]
+                
+                daily_data[d]['weight_estimate'] = round(w1 + (w2 - w1) * (elapsed_days / span_days), 1)
+    elif len(logged_dates) == 1:
+        single_d_str = logged_dates[0]
+        single_dt = datetime.strptime(single_d_str, "%Y-%m-%d")
+        for d in dates:
+            curr_dt = datetime.strptime(d, "%Y-%m-%d")
+            days_diff = (curr_dt - single_dt).days
+            daily_data[d]['weight_estimate'] = round(weights_logged[single_d_str] + 10.0 * days_diff, 1)
+
+    # 3. Calculate Hourly feeding rhythm
+    hourly_counts = [0] * 24
+    hourly_volumes = [0] * 24
+    hourly_feed_counts = [0] * 24 # only bottle feeds with amounts
+    for f in feedings:
+        try:
+            dt = datetime.fromisoformat(f['timestamp'])
+            h = dt.hour
+            hourly_counts[h] += 1
+            if f['amount_ml']:
+                hourly_volumes[h] += f['amount_ml']
+                hourly_feed_counts[h] += 1
+        except Exception:
+            pass
+
+    hourly_avg_volume = [round(hourly_volumes[i] / hourly_feed_counts[i], 1) if hourly_feed_counts[i] > 0 else 0 for i in range(24)]
+
+    # 4. Parenting Co-Op Statistics (Barak vs Tamar)
+    parent_stats = {
+        'Barak': {'feedings': 0, 'diapers': 0, 'measurements': 0, 'total': 0},
+        'Tamar': {'feedings': 0, 'diapers': 0, 'measurements': 0, 'total': 0}
+    }
+
+    for ev in all_events:
+        sender = ev['sender']
+        # Map sender name to simple categories
+        parent_key = None
+        if 'Barak' in sender or 'barak' in sender.lower():
+            parent_key = 'Barak'
+        elif 'תמר' in sender or 'Tamar' in sender or 'Wonder Woman' in sender:
+            parent_key = 'Tamar'
+        
+        if parent_key:
+            parent_stats[parent_key]['total'] += 1
+            t = ev['type']
+            if t == 'feeding':
+                parent_stats[parent_key]['feedings'] += 1
+            elif t == 'diaper':
+                parent_stats[parent_key]['diapers'] += 1
+            elif t == 'weight' or t == 'bilirubin':
+                parent_stats[parent_key]['measurements'] += 1
+
+    # 5. General summary insights
+    bottle_feeds = [f for f in feedings if f['amount_ml'] is not None]
+    breast_feeds = [f for f in feedings if f['feed_type'] == 'breastfeeding']
+    
+    total_bottle_volume = sum(f['amount_ml'] for f in bottle_feeds)
+    avg_bottle_size = round(total_bottle_volume / len(bottle_feeds), 1) if bottle_feeds else 0
+    max_bottle_feed = max(bottle_feeds, key=lambda x: x['amount_ml']) if bottle_feeds else None
+    
+    total_pees = sum(1 for dp in diapers if dp['pee'])
+    total_poops = sum(1 for dp in diapers if dp['poop'])
+    
+    # Calculate weight gain
+    w_dates = sorted(weights_logged.keys())
+    weight_gain_str = "אין מספיק נתונים"
+    if len(w_dates) >= 2:
+        start_w = weights_logged[w_dates[0]]
+        end_w = weights_logged[w_dates[-1]]
+        weight_gain_str = f"עלייה של {end_w - start_w} גרם (מ-{start_w}g ל-{end_w}g)"
+
+    final_est_weight = daily_data[end_date]['weight_estimate'] if end_date in daily_data else 3015.7
+    start_date_formatted = datetime.strptime(start_date, "%Y-%m-%d").strftime("%d/%m/%Y")
+    end_date_formatted = datetime.strptime(end_date, "%Y-%m-%d").strftime("%d/%m/%Y")
+    end_day_short = datetime.strptime(end_date, "%Y-%m-%d").strftime("%d/%m")
+
+    # Prepare data for Javascript injection
+    daily_data_list = [daily_data[d] for d in dates]
+    
+    # Generate interactive HTML dashboard
+    html_content = f"""<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דוח ניתוח מדדים - בייבי סנואו ❄️🐣</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Heebo & Rubik -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Rubik:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {{
+            font-family: 'Heebo', 'Rubik', sans-serif;
+            background-color: #f1f5f9;
+        }}
+        .card {{
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }}
+        .card:hover {{
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }}
+        .metric-badge {{
+            background-color: #e2e8f0;
+            color: #475569;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+        }}
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white shadow-lg py-8 px-6 mb-8 rounded-b-[2rem]">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <span class="text-5xl animate-bounce">❄️</span>
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">מדדי בייבי סנואו</h1>
+                    <p class="text-blue-100 mt-1 font-light">ניתוח נתונים, גרפים ותובנות מהצ'אט המשפחתי ({start_date_formatted} - {end_date_formatted})</p>
+                </div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/20 text-center md:text-right">
+                <div class="text-xs uppercase tracking-wider text-blue-200">סטטוס עדכני</div>
+                <div class="text-xl font-bold mt-0.5">פעיל ומבסוט מהחיים 😎</div>
+                <div class="text-xs text-blue-100 mt-1">{len(dates)} ימים של מעקב מושלם</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 md:px-6 pb-16">
+
+        <!-- Quick Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Feedings card -->
+            <div class="card p-6 border-r-4 border-cyan-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">סך האכלות מבקבוק</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1">{(total_bottle_volume/1000):.2f} ליטר</h3>
+                        <p class="text-xs text-slate-400 mt-1">{len(bottle_feeds)} בקבוקים שנרשמו</p>
+                    </div>
+                    <div class="p-3 bg-cyan-100 text-cyan-600 rounded-xl">
+                        <span class="text-2xl">🍼</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                    <span>ממוצע לבקבוק: <strong>{avg_bottle_size} מ"ל</strong></span>
+                    <span>האכלה מקסימלית: <strong>{max_bottle_feed['amount_ml'] if max_bottle_feed else 0} מ"ל</strong></span>
+                </div>
+            </div>
+
+            <!-- Diapers card -->
+            <div class="card p-6 border-r-4 border-amber-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">החלפות חיתולים</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1">{total_pees + total_poops} החלפות</h3>
+                        <p class="text-xs text-slate-400 mt-1">ממוצע של {round((total_pees+total_poops)/len(dates), 1)} ביום</p>
+                    </div>
+                    <div class="p-3 bg-amber-100 text-amber-600 rounded-xl">
+                        <span class="text-2xl">🍑</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                    <span>💦 פיפי: <strong>{total_pees} פעמים</strong></span>
+                    <span>💩 קקי: <strong>{total_poops} פעמים</strong></span>
+                </div>
+            </div>
+
+            <!-- Weight Card -->
+            <div class="card p-6 border-r-4 border-emerald-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">משקל נוכחי ומוערך</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1">~{final_est_weight/1000:.3f} ק"ג</h3>
+                        <p class="text-xs text-emerald-600 font-bold mt-1">הערכה ל-{end_day_short}: {final_est_weight/1000:.3f} ק"ג (חצינו 3 קילו! 🎉)</p>
+                    </div>
+                    <div class="p-3 bg-emerald-100 text-emerald-600 rounded-xl">
+                        <span class="text-2xl">⚖️</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                    <span>משקל בפועל (21/07): <strong>2.930 ק"ג</strong></span>
+                    <span>עלייה ממוצעת: <strong>~{daily_rate:.1f}g ליום</strong></span>
+                </div>
+            </div>
+
+            <!-- Jaundice Status Card -->
+            <div class="card p-6 border-r-4 border-violet-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">סטטוס צהבת (בילירובין)</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1">11.0 mg/dL</h3>
+                        <p class="text-xs text-violet-600 font-bold mt-1">חופשי מצו בדיקות! 🎉</p>
+                    </div>
+                    <div class="p-3 bg-violet-100 text-violet-600 rounded-xl">
+                        <span class="text-2xl">☀️</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                    <span>שיא נרשם: <strong>13.7 (ב-21/07)</strong></span>
+                    <span>מצב נוכחי: <strong>מצוין ותקין ✅</strong></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <!-- Feeding volume bar chart -->
+            <div class="card p-6 lg:col-span-2">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">התפלגות תזונה יומית (מ"ל)</h3>
+                        <p class="text-xs text-slate-400">כמויות חלב אם, תמ"ל וקולוסטרום לאורך זמן</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="metric-badge bg-blue-100 text-blue-600">חלב אם 🥛</span>
+                        <span class="metric-badge bg-orange-100 text-orange-600">תמ"ל 🍼</span>
+                        <span class="metric-badge bg-amber-100 text-amber-600">קולוסטרום 🌟</span>
+                    </div>
+                </div>
+                <div class="h-[350px]">
+                    <canvas id="feedingChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Diaper changes chart -->
+            <div class="card p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-1">מדד יציאות וחיתולים רטובים</h3>
+                <p class="text-xs text-slate-400 mb-6">כמות יומית של פיפי וקקי - אינדיקטור בריאותי קריטי</p>
+                <div class="h-[350px]">
+                    <canvas id="diapersChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Second Row Charts (Weight / Hourly / Bilirubin) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <!-- Weight Trend -->
+            <div class="card p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-1">גרף עלייה במשקל (גרם)</h3>
+                <p class="text-xs text-slate-400 mb-6">מעקב אחר ההתפתחות הפיזית של התינוק</p>
+                <div class="h-[250px] flex items-center justify-center">
+                    <canvas id="weightChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Hourly Feeding Pattern -->
+            <div class="card p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-1">פרופיל האכלה לאורך היממה</h3>
+                <p class="text-xs text-slate-400 mb-6">באילו שעות התינוק אוכל הכי הרבה? (ממוצע מ"ל לפי שעה)</p>
+                <div class="h-[250px] flex items-center justify-center">
+                    <canvas id="hourlyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Jaundice drop -->
+            <div class="card p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-1">רמות בילירובין (צהבת יילודים)</h3>
+                <p class="text-xs text-slate-400 mb-6">מעקב אחר ירידת רמת הצהבת עד לשחרור</p>
+                <div class="h-[250px] flex items-center justify-center">
+                    <canvas id="bilirubinChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Insights, Milestones, and Co-Op Status -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Parenting Co-Op stats (Gamified Barak vs Tamar) -->
+            <div class="card p-6 bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-800 mb-1">🏆 קואופרטיב ההורים - Barak vs Tamar</h3>
+                <p class="text-xs text-slate-500 mb-6">תחרות ידידותית על חלוקת נטל הרישום בצ'אט!</p>
+                
+                <div class="space-y-6">
+                    <!-- Progress Bar Tamar -->
+                    <div>
+                        <div class="flex justify-between text-sm font-semibold text-slate-700 mb-1">
+                            <span class="flex items-center gap-1">🦸‍♀️ תמר (Wonder Woman): <strong>{parent_stats['Tamar']['total']} דיווחים</strong></span>
+                            <span>{round(parent_stats['Tamar']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100, 1)}%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div class="bg-gradient-to-r from-pink-400 to-rose-500 h-full rounded-full" style="width: {parent_stats['Tamar']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100}%"></div>
+                        </div>
+                        <div class="flex gap-4 mt-2 text-xs text-slate-500">
+                            <span>🍼 האכלות: <strong>{parent_stats['Tamar']['feedings']}</strong></span>
+                            <span>💩 חיתולים: <strong>{parent_stats['Tamar']['diapers']}</strong></span>
+                            <span>⚖️ מדדים: <strong>{parent_stats['Tamar']['measurements']}</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Barak -->
+                    <div>
+                        <div class="flex justify-between text-sm font-semibold text-slate-700 mb-1">
+                            <span class="flex items-center gap-1">👨 Barak: <strong>{parent_stats['Barak']['total']} דיווחים</strong></span>
+                            <span>{round(parent_stats['Barak']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100, 1)}%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div class="bg-gradient-to-r from-blue-400 to-cyan-500 h-full rounded-full" style="width: {parent_stats['Barak']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100}%"></div>
+                        </div>
+                        <div class="flex gap-4 mt-2 text-xs text-slate-500">
+                            <span>🍼 האכלות: <strong>{parent_stats['Barak']['feedings']}</strong></span>
+                            <span>💩 חיתולים: <strong>{parent_stats['Barak']['diapers']}</strong></span>
+                            <span>⚖️ מדדים: <strong>{parent_stats['Barak']['measurements']}</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 p-4 bg-white/60 rounded-xl border border-slate-200 text-xs text-slate-600 leading-relaxed">
+                    🌟 <strong>תובנה משותפת:</strong> חלוקת העבודה מדהימה! תמר מובילה קלות, אך שני ההורים שומרים על מעורבות קרובה ביותר ורמת דיווח גבוהה לאורך כל שעות היממה, במיוחד בלילות הקשים!
+                </div>
+            </div>
+
+            <!-- Health & Feeding Insights -->
+            <div class="card p-6 lg:col-span-2">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">💡 תובנות קליניות והתפתחותיות</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div class="p-4 bg-sky-50 border border-sky-100 rounded-2xl">
+                            <h4 class="font-bold text-sky-800 text-sm">📈 התפתחות התזונה היומית</h4>
+                            <p class="text-xs text-sky-700 mt-1.5 leading-relaxed">
+                                החל מהימים הראשונים נרשמה עלייה עקבית והדרגתית בכמות המזון היומית. בימים הראשונים (14-16 ביולי) התינוק קיבל בעיקר קולוסטרום וחלב אם שאוב בכמויות קטנות (10-30 מ"ל). בהמשך התייצב על ממוצע האכלה של <strong>{avg_bottle_size} מ"ל</strong> לכל בקבוק, עם האכלות מרובות לאורך היממה המעידות על תיאבון בריא והתרחבות הקיבה בקצב מצוין!
+                            </p>
+                        </div>
+
+                        <div class="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
+                            <h4 class="font-bold text-emerald-800 text-sm">💩 מערכת העיכול ויציאות</h4>
+                            <p class="text-xs text-emerald-700 mt-1.5 leading-relaxed">
+                                נרשמו בסך הכל {total_pees} חיתולי פיפי ו-{total_poops} חיתולי קקי. היחס מעולה ומראה הידרציה (נוזלים) תקינה לחלוטין. ב-15/07 נרשם שצבע הקקי השתנה ל"חום חרדלית" שזהו המעבר התקין מקקי מקוניאלי ראשוני לקקי בריא של תינוק יונק. מערכת העיכול פועלת כסדרה עם יציאות יומיות סדירות וגזים בריאים ("פוקים" ופלוצים שמשוחררים בכיף).
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="p-4 bg-violet-50 border border-violet-100 rounded-2xl">
+                            <h4 class="font-bold text-violet-800 text-sm">☀️ ניצחון על הצהבת</h4>
+                            <p class="text-xs text-violet-700 mt-1.5 leading-relaxed">
+                                מעקב הבילירובין מציג גרף ירידה קלאסי ומעודד! מרמת שיא של <strong>13.7 mg/dL</strong> ב-21/07 (שהיא רמה שדורשת מעקב אך בטוחה), נרשמה ירידה חדה ל-<strong>11.0 mg/dL</strong> תוך יומיים בלבד (23/07), מה שהביא להכרזה החגיגית של ברק: <em>"אין יותר בדיקות צהבת!"</em>. הירידה התאפשרה בזכות האכלות תכופות שסייעו בפינוי הבילירובין מהגוף.
+                            </p>
+                        </div>
+
+                        <div class="p-4 bg-amber-50 border border-amber-100 rounded-2xl">
+                            <h4 class="font-bold text-amber-800 text-sm">🥇 התקדמות ההנקה הישירה</h4>
+                            <p class="text-xs text-amber-700 mt-1.5 leading-relaxed">
+                                לצד הבקבוקים, נרשמו רגעים מרגשים של התבססות ההנקה הישירה! ב-18/07 נרשמו היניקות הראשונות ישירות מהציצי ("ינק ממש כמה יניקות ממני 🫶🏻... זה קרה שוב 🫶🏻"). ב-22/07 הגיעה פריצת דרך משמעותית עם הנקה רצופה של 15 דקות ("הנקה של רבע שעה רצוף... לא הסכים לעזוב לי את הציצי").
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fun Milestones & Blowout Incident -->
+        <section class="mt-8">
+            <div class="card p-6 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-red-500/10 border border-orange-200">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="text-3xl">💩💦🚨</span>
+                    <h3 class="text-lg font-bold text-slate-800">אירוע קריטי: "אירוע הפיצוץ הגדול של ה-31/07"</h3>
+                </div>
+                <p class="text-sm text-slate-700 leading-relaxed">
+                    בלילה של ה-31 ביולי (חצות הלילה), נרשם הדיווח הדרמטי ביותר בצ'אט על ידי ברק! 
+                    התינוק שחרר <strong>"כמות משוגעת של קקי... יצא מהחיתול וכיסה את כולו"</strong>. 
+                    האירוע דרש כוחות חירום מיוחדים: ברק קילח אותו בכיור במים, פתח במבצע ניקוי של הפופיק (לתוכו נכנס קקי), שלח את העגלה והבגדים לכביסה, וסיכם את הלילה עם תובנות קריטיות של הורים מתחילים: 
+                    <em>"שווה לקנות מחר חיתולים על הבוקר"</em> ו-<em>"נכנס קקי גם לפופיק... נראה לי שניקיתי אבל שווה לוודא גם בבוקר"</em>.
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <span class="metric-badge bg-orange-200 text-orange-800">מבצע פופיק נקי 🫧</span>
+                    <span class="metric-badge bg-orange-200 text-orange-800">עגלה בכביסה 🛒🧺</span>
+                    <span class="metric-badge bg-orange-200 text-orange-800">חיתולי ניו בורן שלב 2 דחוף! 🛍️</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Raw Event log -->
+        <section class="mt-8">
+            <div class="card p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold text-slate-800">📋 יומן אירועים מלא מסונן</h3>
+                    <button onclick="toggleEventLog()" id="logToggleBtn" class="text-sm text-blue-600 hover:underline">הצג את יומן האירועים (545 אירועים)</button>
+                </div>
+                <div id="eventLogContainer" class="hidden max-h-[400px] overflow-y-auto space-y-2 text-xs">
+                    <!-- Events will be populated by JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Section -->
+    <footer class="bg-slate-800 text-slate-400 py-8 px-6 text-center border-t border-slate-700">
+        <div class="max-w-7xl mx-auto text-xs space-y-2">
+            <p>נוצר באהבה עבור משפחת בייבי סנואו ❄️ | כל הזכויות שמורות לברק ותמר</p>
+            <p>מבוסס על מעקב דיגיטלי ואנליזה סטטיסטית של WhatsApp</p>
+        </div>
+    </footer>
+
+    <!-- Inject data to JavaScript -->
+    <script>
+        const dailyData = {json.dumps(daily_data_list, ensure_ascii=False)};
+        const allEvents = {json.dumps(all_events, ensure_ascii=False)};
+        
+        console.log("Loaded Baby Data:", dailyData);
+
+        // 1. Feeding stacked bar chart
+        const feedingCtx = document.getElementById('feedingChart').getContext('2d');
+        new Chart(feedingCtx, {{
+            type: 'bar',
+            data: {{
+                labels: dailyData.map(d => d.date_formatted),
+                datasets: [
+                    {{
+                        label: 'חלב אם שאוב',
+                        data: dailyData.map(d => d.breast_milk),
+                        backgroundColor: '#38bdf8',
+                        stack: 'Stack 0',
+                    }},
+                    {{
+                        label: 'תמ"ל (פורמולה)',
+                        data: dailyData.map(d => d.formula),
+                        backgroundColor: '#f97316',
+                        stack: 'Stack 0',
+                    }},
+                    {{
+                        label: 'קולוסטרום',
+                        data: dailyData.map(d => d.colostrum),
+                        backgroundColor: '#fbbf24',
+                        stack: 'Stack 0',
+                    }},
+                    {{
+                        label: 'מעורב / בקבוק כללי',
+                        data: dailyData.map(d => d.mixed + d.unspecified_bottle),
+                        backgroundColor: '#a855f7',
+                        stack: 'Stack 0',
+                    }}
+                ]
+            }},
+            options: {{
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {{
+                    x: {{ stacked: true, title: {{ display: true, text: 'תאריך' }} }},
+                    y: {{ stacked: true, title: {{ display: true, text: "כמות במל (ml)" }} }}
+                }},
+                plugins: {{
+                    tooltip: {{
+                        callbacks: {{
+                            afterBody: function(context) {{
+                                const index = context[0].dataIndex;
+                                const bfCount = dailyData[index].breastfeeding_count;
+                                if (bfCount > 0) {{
+                                    return `הנקה ישירה: ${{bfCount}} פעמים 🫶🏻`;
+                                }}
+                                return '';
+                            }}
+                        }}
+                    }}
+                }}
+            }}
+        }});
+
+        // 2. Diapers chart
+        const diapersCtx = document.getElementById('diapersChart').getContext('2d');
+        new Chart(diapersCtx, {{
+            type: 'bar',
+            data: {{
+                labels: dailyData.map(d => d.date_formatted),
+                datasets: [
+                    {{
+                        label: '💦 פיפי',
+                        data: dailyData.map(d => d.pee_count),
+                        backgroundColor: '#60a5fa',
+                    }},
+                    {{
+                        label: '💩 קקי',
+                        data: dailyData.map(d => d.poop_count),
+                        backgroundColor: '#b45309',
+                    }}
+                ]
+            }},
+            options: {{
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {{
+                    y: {{ title: {{ display: true, text: 'כמות חיתולים' }}, ticks: {{ stepSize: 1 }} }}
+                }}
+            }}
+        }});
+
+        // 3. Weight Chart
+        const weightCtx = document.getElementById('weightChart').getContext('2d');
+        new Chart(weightCtx, {{
+            type: 'line',
+            data: {{
+                labels: dailyData.map(d => d.date_formatted),
+                datasets: [
+                    {{
+                        label: 'משקל בפועל (גרם)',
+                        data: dailyData.map(d => d.weight),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#10b981',
+                        fill: false,
+                        spanGaps: true,
+                        tension: 0.1,
+                        z: 10
+                    }},
+                    {{
+                        label: 'הערכת משקל (גרם)',
+                        data: dailyData.map(d => d.weight_estimate),
+                        borderColor: '#94a3b8',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        pointHoverRadius: 0,
+                        fill: false,
+                        tension: 0.1,
+                        z: 1
+                    }}
+                ]
+            }},
+            options: {{
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {{
+                    y: {{ min: 2800, max: 3100, title: {{ display: true, text: 'משקל בגרמים (g)' }} }}
+                }}
+            }}
+        }});
+
+        // 4. Hourly Feed Rhythm Chart
+        const hourlyLabels = Array.from({{length: 24}}, (_, i) => `${{i.toString().padStart(2, '0')}}:00`);
+        const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+        new Chart(hourlyCtx, {{
+            type: 'line',
+            data: {{
+                labels: hourlyLabels,
+                datasets: [{{
+                    label: 'ממוצע נפח הזנה (מ"ל)',
+                    data: {hourly_avg_volume},
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3
+                }}]
+            }},
+            options: {{
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {{
+                    y: {{ title: {{ display: true, text: 'מ"ל חלב' }} }}
+                }}
+            }}
+        }});
+
+        // 5. Bilirubin Drop Chart
+        const biliData = dailyData.filter(d => d.bilirubin !== null);
+        const biliCtx = document.getElementById('bilirubinChart').getContext('2d');
+        new Chart(biliCtx, {{
+            type: 'line',
+            data: {{
+                labels: biliData.map(d => d.date_formatted),
+                datasets: [{{
+                    label: 'רמת בילירובין (mg/dL)',
+                    data: biliData.map(d => d.bilirubin),
+                    borderColor: '#8b5cf6',
+                    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.1,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#8b5cf6'
+                }}]
+            }},
+            options: {{
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {{
+                    y: {{ min: 8, max: 15, title: {{ display: true, text: 'mg/dL' }} }}
+                }}
+            }}
+        }});
+
+        // Toggle Event log display
+        function toggleEventLog() {{
+            const container = document.getElementById('eventLogContainer');
+            const btn = document.getElementById('logToggleBtn');
+            if (container.classList.contains('hidden')) {{
+                container.classList.remove('hidden');
+                btn.textContent = "הסתר את יומן האירועים";
+                if (container.children.length === 0) {{
+                    populateEventLog();
+                }}
+            }} else {{
+                container.classList.add('hidden');
+                btn.textContent = `הצג את יומן האירועים (${{allEvents.length}} אירועים)`;
+            }}
+        }}
+
+        function populateEventLog() {{
+            const container = document.getElementById('eventLogContainer');
+            // Sort events reversed
+            const sorted = [...allEvents].reverse();
+            sorted.forEach(ev => {{
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center p-2 bg-slate-50 border border-slate-100 rounded-lg hover:bg-slate-100";
+                
+                let emoji = "📝";
+                let typeText = "אירוע";
+                if (ev.type === 'feeding') {{
+                    emoji = "🍼";
+                    typeText = `האכלה: ${{ev.amount_ml ? ev.amount_ml + ' מל' : ''}} (${{ev.feed_type}})`;
+                }} else if (ev.type === 'diaper') {{
+                    emoji = "🍑";
+                    typeText = `חיתול: ${{ev.pee ? '💦' : ''}} ${{ev.poop ? '💩' : ''}}`;
+                }} else if (ev.type === 'weight') {{
+                    emoji = "⚖️";
+                    typeText = `משקל: ${{ev.value}} גרם`;
+                }} else if (ev.type === 'bilirubin') {{
+                    emoji = "☀️";
+                    typeText = `בילירובין: ${{ev.value}} mg/dL`;
+                }}
+                
+                div.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span>${{emoji}}</span>
+                        <span class="font-medium text-slate-700">${{typeText}}</span>
+                        <span class="text-slate-400">|</span>
+                        <span class="text-slate-500 truncate max-w-[200px] sm:max-w-md">${{ev.text}}</span>
+                    </div>
+                    <div class="text-slate-400 flex items-center gap-2">
+                        <span>${{ev.sender}}</span>
+                        <span>${{ev.date}} ${{ev.time}}</span>
+                    </div>
+                `;
+                container.appendChild(div);
+            }});
+        }}
+    </script>
+</body>
+</html>
+"""
+
+    with open(output_html_path, 'w', encoding='utf-8') as f:
+        f.write(html_content)
+
+    print(f"Successfully generated HTML dashboard at: {output_html_path}")
+
+if __name__ == "__main__":
+    run_analysis()
