@@ -326,6 +326,20 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                         <div id="field-amount_ml">
                             <label class="block text-xs font-bold text-slate-500 mb-1" for="amount_ml">כמות (מ"ל / cc)</label>
                             <input type="number" name="amount_ml" id="amount_ml" placeholder="לדוגמה: 30" min="1" max="150" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            
+                            <!-- Quick Qty Buttons -->
+                            <div class="mt-2 grid grid-cols-5 gap-1">
+                                <button type="button" onclick="setAmount(5)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">5</button>
+                                <button type="button" onclick="setAmount(10)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">10</button>
+                                <button type="button" onclick="setAmount(15)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">15</button>
+                                <button type="button" onclick="setAmount(20)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">20</button>
+                                <button type="button" onclick="setAmount(25)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">25</button>
+                                <button type="button" onclick="setAmount(30)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">30</button>
+                                <button type="button" onclick="setAmount(35)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">35</button>
+                                <button type="button" onclick="setAmount(40)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">40</button>
+                                <button type="button" onclick="setAmount(45)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">45</button>
+                                <button type="button" onclick="setAmount(50)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">50</button>
+                            </div>
                         </div>
                         <div id="field-duration_min" class="hidden">
                             <label class="block text-xs font-bold text-slate-500 mb-1" for="duration_min">משך הנקה (בדקות)</label>
@@ -476,6 +490,30 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 otherInput.required = false;
             }}
         }}
+
+        function setAmount(val) {{
+            const input = document.getElementById('amount_ml');
+            input.value = val;
+            updateAmountBtnHighlights(val);
+        }}
+
+        function updateAmountBtnHighlights(currentVal) {{
+            document.querySelectorAll('.qty-btn').forEach(btn => {{
+                if (parseInt(btn.textContent) === currentVal) {{
+                    btn.classList.add('bg-blue-500', 'text-white');
+                    btn.classList.remove('bg-slate-100', 'text-slate-700');
+                }} else {{
+                    btn.classList.add('bg-slate-100', 'text-slate-700');
+                    btn.classList.remove('bg-blue-500', 'text-white');
+                }}
+            }});
+        }}
+
+        // Listen to manual input changes to sync highlights
+        document.getElementById('amount_ml').addEventListener('input', function() {{
+            const val = parseInt(this.value);
+            updateAmountBtnHighlights(val);
+        }});
 
         // Run on load
         toggleFeedingFields();
