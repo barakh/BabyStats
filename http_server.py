@@ -185,6 +185,13 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     }
                     append_to_manual_json(MEASUREMENTS_MANUAL, entry)
 
+            elif event_type == "new_bottle":
+                # Save only the timestamp since a new bottle was introduced
+                entry = {
+                    'timestamp': timestamp
+                }
+                save_manual_json("/home/burek/Documents/Snow/bottle_timer.json", entry)
+
             # Instantly regenerate dashboard so they see the change immediately
             try:
                 generate_dashboard.run_analysis()
@@ -251,17 +258,20 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         <div class="bg-white rounded-3xl p-6 shadow-xl border border-slate-100">
             
             <!-- Type Tabs Selector -->
-            <div class="grid grid-cols-4 gap-2 mb-8 bg-slate-100 p-1.5 rounded-2xl">
-                <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+            <div class="grid grid-cols-5 gap-1 bg-slate-100 p-1.5 rounded-2xl">
+                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>⏳</span> בקבוק חדש
+                </button>
+                <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍼</span> האכלה
                 </button>
-                <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍑</span> חיתול
                 </button>
-                <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>⚖️</span> משקל
                 </button>
-                <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>☀️</span> בילירובין
                 </button>
             </div>
@@ -352,6 +362,19 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     <div>
                         <label class="block text-xs font-bold text-slate-500 mb-1" for="bilirubin_val">רמת בילירובין (mg/dL)</label>
                         <input type="number" step="0.1" name="bilirubin_val" id="bilirubin_val" placeholder="לדוגמה: 11.5" min="1" max="25" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- 6. New Bottle Specific Section -->
+                <div id="section-new_bottle" class="form-section hidden space-y-4">
+                    <h3 class="text-sm font-bold text-indigo-600 border-b border-indigo-50 pb-1">🧴 התחלת בקבוק חדש</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        בקבוק שהוכן (או שחומם לתינוק) והתינוק החל לאכול ממנו, תקף ל<strong>שעה אחת בלבד</strong> עקב הצטברות חיידקים. 
+                        לחיצה על כפתור השמירה למטה תתחיל טיימר ספירה לאחור של שעה אחת שיוצג בלוח הבקרה הראשי.
+                    </p>
+                    <div class="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-between">
+                        <span class="text-sm font-semibold text-indigo-800">הפעלת טיימר ספירה לאחור לשעה</span>
+                        <span class="text-xs text-indigo-500 font-bold">תוקף: 1 שעה</span>
                     </div>
                 </div>
 

@@ -9,18 +9,31 @@ measurements_path = "/home/burek/Documents/Snow/measurements.json"
 feedings_manual_path = "/home/burek/Documents/Snow/feedings_manual.json"
 diapers_manual_path = "/home/burek/Documents/Snow/diapers_manual.json"
 measurements_manual_path = "/home/burek/Documents/Snow/measurements_manual.json"
+bottle_timer_path = "/home/burek/Documents/Snow/bottle_timer.json"
 output_html_path = "/home/burek/Documents/Snow/baby_status_analysis.html"
 
 def load_json(path):
     if os.path.exists(path):
         with open(path, 'r', encoding='utf-8') as f:
-            return json.load(f)
+            try:
+                return json.load(f)
+            except Exception:
+                return []
     return []
 
 def run_analysis():
     feedings = load_json(feedings_path) + load_json(feedings_manual_path)
     diapers = load_json(diapers_path) + load_json(diapers_manual_path)
     measurements = load_json(measurements_path) + load_json(measurements_manual_path)
+    
+    # Load bottle timer (dict, not list)
+    bottle_timer = {}
+    if os.path.exists(bottle_timer_path):
+        with open(bottle_timer_path, 'r', encoding='utf-8') as f:
+            try:
+                bottle_timer = json.load(f)
+            except Exception:
+                bottle_timer = {}
     
     # Sort them chronologically
     feedings.sort(key=lambda x: x['timestamp'])
@@ -292,6 +305,27 @@ def run_analysis():
     <!-- Main Container -->
     <main class="max-w-7xl mx-auto px-4 md:px-6 pb-16">
 
+        <!-- Bottle Timer Section -->
+        <div id="bottleTimerSection" class="hidden mb-8 p-6 rounded-3xl transition duration-500 border shadow-md">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-4">
+                    <span id="timerEmoji" class="text-4xl">🍼</span>
+                    <div>
+                        <h3 id="timerTitle" class="text-lg font-black">בקבוק פעיל</h3>
+                        <p id="timerDesc" class="text-sm text-slate-500 mt-0.5">זמן שחלף / נותר לשימוש בבקבוק זה</p>
+                    </div>
+                </div>
+                <div class="text-center sm:text-right">
+                    <div id="timerCountdown" class="text-3xl font-black tracking-widest tabular-nums">00:00</div>
+                    <div id="timerStatusLabel" class="text-xs font-bold mt-1 text-slate-400">טעינה...</div>
+                </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mt-4">
+                <div id="timerProgressBar" class="h-full rounded-full transition-all duration-1000" style="width: 100%"></div>
+            </div>
+        </div>
+
         <!-- Quick Summary Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <!-- Feedings card -->
@@ -561,6 +595,7 @@ def run_analysis():
     <script>
         const dailyData = {json.dumps(daily_data_list, ensure_ascii=False)};
         const allEvents = {json.dumps(all_events, ensure_ascii=False)};
+        const bottleTimer = {json.dumps(bottle_timer, ensure_ascii=False)};
         
         console.log("Loaded Baby Data:", dailyData);
 
@@ -802,6 +837,85 @@ def run_analysis():
                 container.appendChild(div);
             }});
         }}
+
+        // 6. Real-time Active Bottle Countdown Timer
+        function initBottleTimer() {{
+            const section = document.getElementById('bottleTimerSection');
+            const countdown = document.getElementById('timerCountdown');
+            const statusLabel = document.getElementById('timerStatusLabel');
+            const pBar = document.getElementById('timerProgressBar');
+            const title = document.getElementById('timerTitle');
+            const desc = document.getElementById('timerDesc');
+            const emoji = document.getElementById('timerEmoji');
+
+            if (!bottleTimer || !bottleTimer.timestamp) {{
+                // No timer set
+                section.className = "mb-8 p-6 rounded-3xl border border-slate-200 bg-slate-50 text-slate-600 shadow-sm block";
+                emoji.textContent = "ℹ️";
+                title.textContent = "לא הופעל טיימר לבקבוק";
+                desc.textContent = "ניתן להפעיל טיימר חדש של שעה אחת בעמוד הוספת מדד ✍️";
+                countdown.textContent = "--:--";
+                statusLabel.textContent = "לא פעיל";
+                pBar.style.width = "0%";
+                pBar.className = "h-full bg-slate-300 rounded-full";
+                return;
+            }}
+
+            const startTime = new Date(bottleTimer.timestamp);
+            const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // +1 hour
+
+            function updateTimer() {{
+                const now = new Date();
+                const totalDuration = 60 * 60 * 1000; // 1 hour in ms
+                const timeRemaining = endTime.getTime() - now.getTime();
+                const timeElapsed = now.getTime() - startTime.getTime();
+
+                section.classList.remove('hidden');
+
+                if (timeRemaining > 0) {{
+                    // Bottle is active (less than 1 hour old)
+                    section.className = "mb-8 p-6 rounded-3xl border border-blue-100 bg-blue-50/50 text-blue-900 shadow-sm block";
+                    emoji.textContent = "🍼⏳";
+                    title.textContent = "בקבוק פעיל בשימוש";
+                    
+                    const minStarted = startTime.toLocaleTimeString('he-IL', {{hour: '2-digit', minute: '2-digit'}});
+                    desc.textContent = `הבקבוק הוגש ב-${{minStarted}}. נא להשליך את שארית החלב כשהטיימר יסתיים.`;
+
+                    // Calculate minutes and seconds
+                    const mins = Math.floor(timeRemaining / 60000);
+                    const secs = Math.floor((timeRemaining % 60000) / 1000);
+                    countdown.textContent = `${{mins.toString().padStart(2, '0')}}:${{secs.toString().padStart(2, '0')}}`;
+                    statusLabel.className = "text-xs font-bold mt-1 text-blue-500 animate-pulse";
+                    statusLabel.textContent = "בקבוק בתוקף - ניתן להאכיל";
+
+                    // Update progress bar (shrinking)
+                    const percentLeft = (timeRemaining / totalDuration) * 100;
+                    pBar.style.width = `${{percentLeft}}%`;
+                    pBar.className = "h-full bg-blue-500 rounded-full transition-all duration-1000";
+                }} else {{
+                    // Bottle is expired (more than 1 hour old)
+                    section.className = "mb-8 p-6 rounded-3xl border border-red-200 bg-red-50 text-red-900 shadow-md block animate-pulse";
+                    emoji.textContent = "⚠️🚨";
+                    title.textContent = "הבקבוק פג תוקף!";
+                    
+                    const minStarted = startTime.toLocaleTimeString('he-IL', {{hour: '2-digit', minute: '2-digit'}});
+                    desc.textContent = `הבקבוק הוגש ב-${{minStarted}} (עברה יותר משעה). יש להשליך את שאריות החלב עקב סכנת חיידקים!`;
+                    
+                    countdown.textContent = "00:00";
+                    statusLabel.className = "text-xs font-bold mt-1 text-red-600";
+                    statusLabel.textContent = "פג תוקף - להשליך לפח!";
+                    
+                    pBar.style.width = "100%";
+                    pBar.className = "h-full bg-red-600 rounded-full";
+                }}
+            }}
+
+            updateTimer();
+            setInterval(updateTimer, 1000);
+        }}
+
+        // Initialize bottle timer on page load
+        initBottleTimer();
     </script>
 </body>
 </html>
