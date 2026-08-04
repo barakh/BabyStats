@@ -283,7 +283,7 @@ def run_analysis():
 
     <!-- Header Section -->
     <header class="bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white shadow-lg py-8 px-6 mb-8 rounded-b-[2rem]">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-2">
             <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
                 <span class="text-5xl animate-bounce">❄️</span>
                 <div>
@@ -291,7 +291,7 @@ def run_analysis():
                     <p class="text-blue-100 mt-1 font-light">ניתוח נתונים, גרפים ותובנות מהצ'אט המשפחתי ({start_date_formatted} - {end_date_formatted})</p>
                 </div>
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
                 <a href="/add" class="bg-white/15 text-white hover:bg-white/25 px-5 py-3 rounded-2xl font-bold shadow-md border border-white/20 transition flex items-center gap-2 text-sm sm:text-base">
                     <span>✍️</span> הוספת מדד חדש
                 </a>
@@ -574,27 +574,6 @@ def run_analysis():
                             </p>
                         </div>
                     </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Fun Milestones & Blowout Incident -->
-        <section class="mt-8">
-            <div class="card p-6 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-red-500/10 border border-orange-200">
-                <div class="flex items-center gap-3 mb-4">
-                    <span class="text-3xl">💩💦🚨</span>
-                    <h3 class="text-lg font-bold text-slate-800">אירוע קריטי: "אירוע הפיצוץ הגדול של ה-31/07"</h3>
-                </div>
-                <p class="text-sm text-slate-700 leading-relaxed">
-                    בלילה של ה-31 ביולי (חצות הלילה), נרשם הדיווח הדרמטי ביותר בצ'אט על ידי ברק! 
-                    התינוק שחרר <strong>"כמות משוגעת של קקי... יצא מהחיתול וכיסה את כולו"</strong>. 
-                    האירוע דרש כוחות חירום מיוחדים: ברק קילח אותו בכיור במים, פתח במבצע ניקוי של הפופיק (לתוכו נכנס קקי), שלח את העגלה והבגדים לכביסה, וסיכם את הלילה עם תובנות קריטיות של הורים מתחילים: 
-                    <em>"שווה לקנות מחר חיתולים על הבוקר"</em> ו-<em>"נכנס קקי גם לפופיק... נראה לי שניקיתי אבל שווה לוודא גם בבוקר"</em>.
-                </p>
-                <div class="mt-4 flex flex-wrap gap-2">
-                    <span class="metric-badge bg-orange-200 text-orange-800">מבצע פופיק נקי 🫧</span>
-                    <span class="metric-badge bg-orange-200 text-orange-800">עגלה בכביסה 🛒🧺</span>
-                    <span class="metric-badge bg-orange-200 text-orange-800">חיתולי ניו בורן שלב 2 דחוף! 🛍️</span>
                 </div>
             </div>
         </section>
