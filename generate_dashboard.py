@@ -130,29 +130,29 @@ def run_analysis():
 
     # Calculate weight estimates (interpolation and extrapolation)
     logged_dates = sorted(list(weights_logged.keys()))
-    daily_rate = 8.57  # fallback average rate (grams per day)
     if len(logged_dates) >= 2:
         first_d_str = logged_dates[0]
         last_d_str = logged_dates[-1]
         first_dt = datetime.strptime(first_d_str, "%Y-%m-%d")
         last_dt = datetime.strptime(last_d_str, "%Y-%m-%d")
         
-        # Calculate daily rate from first to last
+        # Backward linear rate (between first and second, or overall first to last)
         total_days = (last_dt - first_dt).days
         total_weight_diff = weights_logged[last_d_str] - weights_logged[first_d_str]
-        daily_rate = total_weight_diff / total_days if total_days > 0 else 10.0
+        daily_rate_back = total_weight_diff / total_days if total_days > 0 else 10.0
         
+        # Sort dates to perform step-by-step assignments
+        # 1. Fill actuals and linear interpolations for past/present logged ranges
         for d in dates:
             curr_dt = datetime.strptime(d, "%Y-%m-%d")
             if d in weights_logged:
                 daily_data[d]['weight_estimate'] = weights_logged[d]
             elif curr_dt < first_dt:
+                # Extrapolate backwards linearly
                 days_diff = (first_dt - curr_dt).days
-                daily_data[d]['weight_estimate'] = round(weights_logged[first_d_str] - daily_rate * days_diff, 1)
-            elif curr_dt > last_dt:
-                days_diff = (curr_dt - last_dt).days
-                daily_data[d]['weight_estimate'] = round(weights_logged[last_d_str] + daily_rate * days_diff, 1)
-            else:
+                daily_data[d]['weight_estimate'] = round(weights_logged[first_d_str] - daily_rate_back * days_diff, 1)
+            elif curr_dt <= last_dt:
+                # Interpolate between logged dates
                 d1 = max([ld for ld in logged_dates if ld < d])
                 d2 = min([ld for ld in logged_dates if ld > d])
                 dt1 = datetime.strptime(d1, "%Y-%m-%d")
@@ -164,13 +164,65 @@ def run_analysis():
                 w2 = weights_logged[d2]
                 
                 daily_data[d]['weight_estimate'] = round(w1 + (w2 - w1) * (elapsed_days / span_days), 1)
+
+        # 2. Forward Extrapolation using the Nutrition-Driven Dynamic Growth Model!
+        curr_weight = weights_logged[last_d_str]
+        forward_dates = [d for d in dates if datetime.strptime(d, "%Y-%m-%d") > last_dt]
+        for d in forward_dates:
+            total_ml = daily_data[d]['total_ml']
+            bf_count = daily_data[d]['breastfeeding_count']
+            
+            # Nutrition volume: formula/pumped-milk ml + 50ml per direct breastfeeding session
+            est_volume = total_ml + (bf_count * 50)
+            
+            # If the date is the very last day in the timeline (which might be in progress),
+            # we avoid artificial drops by copying a healthy baseline.
+            if d == dates[-1]:
+                daily_gain = 25.0
+            else:
+                w_kg = curr_weight / 1000.0
+                maintenance = 150.0 * w_kg  # 150ml per kg is standard newborn maintenance
+                excess = est_volume - maintenance
+                daily_gain = excess / 8.0   # roughly 8ml of excess milk translates to 1g of weight gain
+                
+                # Physiological growth bounds for a healthy baby (between 15g and 40g per day)
+                daily_gain = max(15.0, min(40.0, daily_gain))
+                
+            curr_weight += daily_gain
+            daily_data[d]['weight_estimate'] = round(curr_weight, 1)
+            
     elif len(logged_dates) == 1:
         single_d_str = logged_dates[0]
         single_dt = datetime.strptime(single_d_str, "%Y-%m-%d")
+        
+        # Backward simple extrapolation
         for d in dates:
             curr_dt = datetime.strptime(d, "%Y-%m-%d")
-            days_diff = (curr_dt - single_dt).days
-            daily_data[d]['weight_estimate'] = round(weights_logged[single_d_str] + 10.0 * days_diff, 1)
+            if curr_dt < single_dt:
+                days_diff = (single_dt - curr_dt).days
+                daily_data[d]['weight_estimate'] = round(weights_logged[single_d_str] - 15.0 * days_diff, 1)
+            elif curr_dt == single_dt:
+                daily_data[d]['weight_estimate'] = weights_logged[single_d_str]
+                
+        # Forward Dynamic simulation from single point
+        curr_weight = weights_logged[single_d_str]
+        forward_dates = [d for d in dates if datetime.strptime(d, "%Y-%m-%d") > single_dt]
+        for d in forward_dates:
+            total_ml = daily_data[d]['total_ml']
+            bf_count = daily_data[d]['breastfeeding_count']
+            est_volume = total_ml + (bf_count * 50)
+            
+            if d == dates[-1]:
+                daily_gain = 25.0
+            else:
+                w_kg = curr_weight / 1000.0
+                maintenance = 150.0 * w_kg
+                excess = est_volume - maintenance
+                daily_gain = excess / 8.0
+                daily_gain = max(15.0, min(40.0, daily_gain))
+                
+            curr_weight += daily_gain
+            daily_data[d]['weight_estimate'] = round(curr_weight, 1)
 
     # 3. Calculate Hourly feeding rhythm
     hourly_counts = [0] * 24
@@ -234,6 +286,16 @@ def run_analysis():
         weight_gain_str = f"עלייה של {end_w - start_w} גרם (מ-{start_w}g ל-{end_w}g)"
 
     final_est_weight = daily_data[end_date]['weight_estimate'] if end_date in daily_data else 3015.7
+    
+    # Calculate average daily rate from first weight to final estimated weight
+    daily_rate = 25.0  # fallback
+    if len(w_dates) >= 1:
+        first_d_str = w_dates[0]
+        first_dt = datetime.strptime(first_d_str, "%Y-%m-%d")
+        last_dt = datetime.strptime(end_date, "%Y-%m-%d")
+        total_days = (last_dt - first_dt).days
+        total_weight_diff = final_est_weight - weights_logged[first_d_str]
+        daily_rate = total_weight_diff / total_days if total_days > 0 else 25.0
     start_date_formatted = datetime.strptime(start_date, "%Y-%m-%d").strftime("%d/%m/%Y")
     end_date_formatted = datetime.strptime(end_date, "%Y-%m-%d").strftime("%d/%m/%Y")
     end_day_short = datetime.strptime(end_date, "%Y-%m-%d").strftime("%d/%m")
