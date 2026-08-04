@@ -274,80 +274,80 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 <body class="text-slate-800 min-h-screen flex flex-col justify-between">
 
     <!-- Header Section -->
-    <header class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg py-6 px-6 rounded-b-[2rem]">
-        <div class="max-w-2xl mx-auto flex justify-between items-center">
+    <header class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg py-4 px-6 rounded-b-2xl">
+        <div class="max-w-xl mx-auto flex justify-between items-center">
             <div class="flex items-center gap-3">
                 <span class="text-3xl">❄️✍️</span>
                 <div>
-                    <h1 class="text-xl font-black">הוספת מדד - בייבי סנואו</h1>
-                    <p class="text-xs text-blue-100">הוספת נתונים חדשים ישירות ללוח הבקרה</p>
+                    <h1 class="text-2xl font-black">הוספת מדד - בייבי סנואו</h1>
+                    <p class="text-sm text-blue-100">הוספת נתונים חדשים ישירות ללוח הבקרה</p>
                 </div>
             </div>
-            <a href="/" class="bg-white/15 text-white hover:bg-white/25 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-white/10">
+            <a href="/" class="bg-white/15 text-white hover:bg-white/25 px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1 border border-white/10">
                 ↩️ חזרה לדוח
             </a>
         </div>
     </header>
 
     <!-- Form Container -->
-    <main class="max-w-2xl w-full mx-auto px-4 py-8 flex-grow">
-        <div class="bg-white rounded-3xl p-6 shadow-xl border border-slate-100">
+    <main class="max-w-xl w-full mx-auto px-4 py-4 flex-grow">
+        <div class="bg-white rounded-2xl p-4 shadow-xl border border-slate-100">
             
             <!-- Type Tabs Selector -->
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-8 bg-slate-100 p-1.5 rounded-2xl">
-                <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4 bg-slate-100 p-1 rounded-2xl">
+                <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-2 rounded-xl text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍼</span> האכלה
                 </button>
-                <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-2 rounded-xl text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍑</span> חיתול
                 </button>
-                <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-2 rounded-xl text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>💊</span> ויטמין די
                 </button>
-                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-2 rounded-xl text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>⏳</span> בקבוק חדש
                 </button>
-                <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-2 rounded-xl text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>⚖️</span> משקל
                 </button>
-                <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-2 rounded-xl text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>☀️</span> בילירובין
                 </button>
             </div>
 
             <!-- Single Form -->
-            <form action="/add" method="POST" onsubmit="saveSenderCookie()" class="space-y-6">
+            <form action="/add" method="POST" onsubmit="saveSenderCookie()" class="space-y-4">
                 <!-- Hidden Field to pass active event_type -->
                 <input type="hidden" name="event_type" id="event_type" value="feeding">
 
                 <!-- 1. Metadata Fields (Common for all) -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100">
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1" for="date">תאריך</label>
-                        <input type="date" name="date" id="date" value="{curr_date}" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-sm font-black text-slate-600 mb-1" for="date">תאריך</label>
+                        <input type="date" name="date" id="date" value="{curr_date}" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1" for="time">שעה</label>
-                        <input type="time" name="time" id="time" value="{curr_time}" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-sm font-black text-slate-600 mb-1" for="time">שעה</label>
+                        <input type="time" name="time" id="time" value="{curr_time}" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1" for="sender">הורה מדווח</label>
-                        <select name="sender" id="sender" onchange="toggleSenderOther()" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-sm font-black text-slate-600 mb-1" for="sender">הורה מדווח</label>
+                        <select name="sender" id="sender" onchange="toggleSenderOther()" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                             <option value="Barak">Barak 👨</option>
                             <option value="תמר Wonder Woman">תמר Wonder Woman 🦸‍♀️</option>
                             <option value="Other">אחר...</option>
                         </select>
-                        <input type="text" name="sender_other" id="sender_other" oninput="saveSenderCookie()" placeholder="שם המדווח" class="hidden mt-2 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" name="sender_other" id="sender_other" oninput="saveSenderCookie()" placeholder="שם המדווח" class="hidden mt-2 w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold font-bold">
                     </div>
                 </div>
 
                 <!-- 2. Feeding Specific Section -->
-                <div id="section-feeding" class="form-section space-y-4">
-                    <h3 class="text-sm font-bold text-blue-600 border-b border-blue-50 pb-1">🍼 פרטי האכלה</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="section-feeding" class="form-section space-y-3">
+                    <h3 class="text-base font-black text-blue-600 border-b border-blue-50 pb-1">🍼 פרטי האכלה</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1" for="feed_type">סוג האכלה</label>
-                            <select name="feed_type" id="feed_type" onchange="toggleFeedingFields()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-sm font-black text-slate-600 mb-1" for="feed_type">סוג האכלה</label>
+                            <select name="feed_type" id="feed_type" onchange="toggleFeedingFields()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                                 <option value="breast_milk">חלב אם שאוב 🥛</option>
                                 <option value="formula">תמ"ל (נוטרילון/סימילאק מפורק) 🍼</option>
                                 <option value="colostrum">קולוסטרום 🌟</option>
@@ -356,106 +356,106 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                             </select>
                         </div>
                         <div id="field-amount_ml">
-                            <label class="block text-xs font-bold text-slate-500 mb-1" for="amount_ml">כמות (מ"ל / cc)</label>
-                            <input type="number" name="amount_ml" id="amount_ml" placeholder="לדוגמה: 30" min="1" max="150" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-sm font-black text-slate-600 mb-1" for="amount_ml">כמות (מ"ל / cc)</label>
+                            <input type="number" name="amount_ml" id="amount_ml" placeholder="לדוגמה: 30" min="1" max="150" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                             
                             <!-- Quick Qty Buttons -->
-                            <div class="mt-2 grid grid-cols-5 gap-1">
-                                <button type="button" onclick="setAmount(5)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">5</button>
-                                <button type="button" onclick="setAmount(10)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">10</button>
-                                <button type="button" onclick="setAmount(15)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">15</button>
-                                <button type="button" onclick="setAmount(20)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">20</button>
-                                <button type="button" onclick="setAmount(25)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">25</button>
-                                <button type="button" onclick="setAmount(30)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">30</button>
-                                <button type="button" onclick="setAmount(35)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">35</button>
-                                <button type="button" onclick="setAmount(40)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">40</button>
-                                <button type="button" onclick="setAmount(45)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">45</button>
-                                <button type="button" onclick="setAmount(50)" class="qty-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[10px] font-extrabold transition">50</button>
+                            <div class="mt-1.5 grid grid-cols-5 gap-1">
+                                <button type="button" onclick="setAmount(5)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">5</button>
+                                <button type="button" onclick="setAmount(10)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">10</button>
+                                <button type="button" onclick="setAmount(15)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">15</button>
+                                <button type="button" onclick="setAmount(20)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">20</button>
+                                <button type="button" onclick="setAmount(25)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">25</button>
+                                <button type="button" onclick="setAmount(30)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">30</button>
+                                <button type="button" onclick="setAmount(35)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">35</button>
+                                <button type="button" onclick="setAmount(40)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">40</button>
+                                <button type="button" onclick="setAmount(45)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">45</button>
+                                <button type="button" onclick="setAmount(50)" class="qty-btn py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 text-xs font-black transition">50</button>
                             </div>
                         </div>
                         <div id="field-duration_min" class="hidden">
-                            <label class="block text-xs font-bold text-slate-500 mb-1" for="duration_min">משך הנקה (בדקות)</label>
-                            <input type="number" name="duration_min" id="duration_min" placeholder="לדוגמה: 15" min="1" max="120" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-sm font-black text-slate-600 mb-1" for="duration_min">משך הנקה (בדקות)</label>
+                            <input type="number" name="duration_min" id="duration_min" placeholder="לדוגמה: 15" min="1" max="120" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold font-bold">
                         </div>
                     </div>
 
                     <!-- Start Bottle Timer Checkbox -->
-                    <div id="field-start_bottle_timer" class="p-3 bg-blue-50/50 border border-blue-100 rounded-2xl flex items-center justify-between mt-4">
+                    <div id="field-start_bottle_timer" class="p-2.5 bg-blue-50/50 border border-blue-100 rounded-2xl flex items-center justify-between mt-3">
                         <label class="flex items-center gap-3 cursor-pointer select-none">
                             <input type="checkbox" name="start_bottle_timer" id="start_bottle_timer" class="w-5 h-5 rounded-md text-blue-500 focus:ring-blue-500">
                             <div>
-                                <span class="text-xs font-extrabold text-slate-700 block">הפעל טיימר בקבוק חדש במקביל ⏱️</span>
-                                <span class="text-[10px] text-slate-400 block mt-0.5">יתחיל ספירה לאחור של שעה אחת לבקבוק זה בלוח הבקרה</span>
+                                <span class="text-sm font-black text-slate-700 block">הפעל טיימר בקבוק חדש במקביל ⏱️</span>
+                                <span class="text-xs text-slate-500 block mt-0.5">יתחיל ספירה לאחור של שעה אחת לבקבוק זה בלוח הבקרה</span>
                             </div>
                         </label>
                     </div>
                 </div>
 
                 <!-- 3. Diaper Specific Section -->
-                <div id="section-diaper" class="form-section hidden space-y-4">
-                    <h3 class="text-sm font-bold text-orange-600 border-b border-orange-50 pb-1">🍑 פרטי חיתול</h3>
-                    <div class="grid grid-cols-2 gap-4 p-4 bg-orange-500/5 rounded-2xl border border-orange-100">
-                        <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-orange-500 transition shadow-sm">
+                <div id="section-diaper" class="form-section hidden space-y-3">
+                    <h3 class="text-base font-black text-orange-600 border-b border-orange-50 pb-1">🍑 פרטי חיתול</h3>
+                    <div class="grid grid-cols-2 gap-3 p-3 bg-orange-500/5 rounded-2xl border border-orange-100">
+                        <label class="flex items-center gap-3 p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-orange-500 transition shadow-sm">
                             <input type="checkbox" name="pee" id="pee" checked class="w-5 h-5 rounded-md text-blue-500 focus:ring-blue-500">
-                            <span class="text-sm font-bold text-slate-700">💦 פיפי</span>
+                            <span class="text-base font-black text-slate-700 font-bold">💦 פיפי</span>
                         </label>
-                        <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-orange-500 transition shadow-sm">
+                        <label class="flex items-center gap-3 p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-orange-500 transition shadow-sm">
                             <input type="checkbox" name="poop" id="poop" class="w-5 h-5 rounded-md text-amber-700 focus:ring-amber-500">
-                            <span class="text-sm font-bold text-slate-700">💩 קקי</span>
+                            <span class="text-base font-black text-slate-700 font-bold">💩 קקי</span>
                         </label>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1" for="details">הערות / צבע / תיאור</label>
-                        <input type="text" name="details" id="details" placeholder="לדוגמה: קקי גדול חרדלי, הרבה פוקים" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-sm font-black text-slate-600 mb-1" for="details">הערות / צבע / תיאור</label>
+                        <input type="text" name="details" id="details" placeholder="לדוגמה: קקי גדול חרדלי, הרבה פוקים" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                     </div>
                 </div>
 
                 <!-- 4. Weight Specific Section -->
-                <div id="section-weight" class="form-section hidden space-y-4">
-                    <h3 class="text-sm font-bold text-emerald-600 border-b border-emerald-50 pb-1">⚖️ פרטי משקל</h3>
+                <div id="section-weight" class="form-section hidden space-y-3">
+                    <h3 class="text-base font-black text-emerald-600 border-b border-emerald-50 pb-1">⚖️ פרטי משקל</h3>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1" for="weight_g">משקל בגרמים (g)</label>
-                        <input type="number" name="weight_g" id="weight_g" placeholder="לדוגמה: 2950" min="2000" max="5000" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <span class="text-[10px] text-slate-400 mt-1 block">הזן את המשקל המדויק כפי שנמדד (למשל 2950 עבור 2.95 ק"ג)</span>
+                        <label class="block text-sm font-black text-slate-600 mb-1" for="weight_g">משקל בגרמים (g)</label>
+                        <input type="number" name="weight_g" id="weight_g" placeholder="לדוגמה: 2950" min="2000" max="5000" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                        <span class="text-xs text-slate-500 mt-1 block font-bold">הזן את המשקל המדויק כפי שנמדד (למשל 2950 עבור 2.95 ק"ג)</span>
                     </div>
                 </div>
 
                 <!-- 5. Bilirubin Specific Section -->
-                <div id="section-bilirubin" class="form-section hidden space-y-4">
-                    <h3 class="text-sm font-bold text-violet-600 border-b border-violet-50 pb-1">☀️ רמת בילירובין</h3>
+                <div id="section-bilirubin" class="form-section hidden space-y-3">
+                    <h3 class="text-base font-black text-violet-600 border-b border-violet-50 pb-1">☀️ רמת בילירובין</h3>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1" for="bilirubin_val">רמת בילירובין (mg/dL)</label>
-                        <input type="number" step="0.1" name="bilirubin_val" id="bilirubin_val" placeholder="לדוגמה: 11.5" min="1" max="25" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-sm font-black text-slate-600 mb-1" for="bilirubin_val">רמת בילירובין (mg/dL)</label>
+                        <input type="number" step="0.1" name="bilirubin_val" id="bilirubin_val" placeholder="לדוגמה: 11.5" min="1" max="25" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                     </div>
                 </div>
 
                 <!-- 6. New Bottle Specific Section -->
-                <div id="section-new_bottle" class="form-section hidden space-y-4">
-                    <h3 class="text-sm font-bold text-indigo-600 border-b border-indigo-50 pb-1">🧴 התחלת בקבוק חדש</h3>
-                    <p class="text-xs text-slate-500 leading-relaxed">
+                <div id="section-new_bottle" class="form-section hidden space-y-3">
+                    <h3 class="text-base font-black text-indigo-600 border-b border-indigo-50 pb-1">🧴 התחלת בקבוק חדש</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed font-bold">
                         בקבוק שהוכן (או שחומם לתינוק) והתינוק החל לאכול ממנו, תקף ל<strong>שעה אחת בלבד</strong> עקב הצטברות חיידקים. 
                         לחיצה על כפתור השמירה למטה תתחיל טיימר ספירה לאחור של שעה אחת שיוצג בלוח הבקרה הראשי.
                     </p>
-                    <div class="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-between">
-                        <span class="text-sm font-semibold text-indigo-800">הפעלת טיימר ספירה לאחור לשעה</span>
-                        <span class="text-xs text-indigo-500 font-bold">תוקף: 1 שעה</span>
+                    <div class="p-3 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-between">
+                        <span class="text-sm font-bold text-indigo-800">הפעלת טיימר ספירה לאחור לשעה</span>
+                        <span class="text-xs text-indigo-500 font-black">תוקף: 1 שעה</span>
                     </div>
                 </div>
 
                 <!-- 7. Vitamin D Specific Section -->
-                <div id="section-vitamin_d" class="form-section hidden space-y-4">
-                    <h3 class="text-sm font-bold text-amber-600 border-b border-amber-50 pb-1">☀️ ויטמין די</h3>
-                    <p class="text-xs text-slate-500 leading-relaxed">
+                <div id="section-vitamin_d" class="form-section hidden space-y-3">
+                    <h3 class="text-base font-black text-amber-600 border-b border-amber-50 pb-1">☀️ ויטמין די</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed font-bold">
                         יש לתת לתינוק מנת טיפות ויטמין די (ויטמין D3) פעם אחת ביום בהתאם להנחיות טיפת חלב.
                     </p>
-                    <div class="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-between">
-                        <span class="text-sm font-semibold text-amber-800">רישום מנת ויטמין די ליום זה</span>
-                        <span class="text-xs text-amber-500 font-bold">מנה: 1 מנה יומית</span>
+                    <div class="p-3 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-between">
+                        <span class="text-sm font-bold text-amber-800">רישום מנת ויטמין די ליום זה</span>
+                        <span class="text-xs text-amber-500 font-black">מנה: 1 מנה יומית</span>
                     </div>
                 </div>
 
                 <!-- Submit Button -->
-                <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg hover:shadow-xl transition transform active:scale-[0.98] text-base flex justify-center items-center gap-2">
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-black py-3 px-6 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-[0.98] text-lg flex justify-center items-center gap-2">
                     <span>💾</span> שמירה ועדכון הדוח
                 </button>
             </form>
