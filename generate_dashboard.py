@@ -308,40 +308,40 @@ def run_analysis():
     <main class="max-w-7xl mx-auto px-4 md:px-6 pb-16">
 
         <!-- Active Statuses Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
             <!-- Bottle Timer Section (Right Column in RTL) -->
-            <div id="bottleTimerSection" class="p-2 rounded-3xl transition duration-500 border shadow-md flex flex-col justify-between">
-                <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div class="flex items-center gap-4">
-                        <span id="timerEmoji" class="text-4xl">🍼</span>
+            <div id="bottleTimerSection" class="p-4 rounded-2xl transition duration-500 border shadow-sm flex flex-col justify-between">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div class="flex items-center gap-3">
+                        <span id="timerEmoji" class="text-2xl sm:text-3xl">🍼</span>
                         <div>
-                            <h3 id="timerTitle" class="text-lg font-black">בקבוק פעיל</h3>
-                            <p id="timerDesc" class="text-sm text-slate-500 mt-0.5">זמן שחלף / נותר לשימוש בבקבוק זה</p>
+                            <h3 id="timerTitle" class="text-base font-bold">בקבוק פעיל</h3>
+                            <p id="timerDesc" class="text-xs text-slate-500 mt-0.5">זמן שחלף / נותר לשימוש בבקבוק זה</p>
                         </div>
                     </div>
                     <div class="text-center sm:text-right">
-                        <div id="timerCountdown" class="text-3xl font-black tracking-widest tabular-nums">00:00</div>
-                        <div id="timerStatusLabel" class="text-xs font-bold mt-1 text-slate-400">טעינה...</div>
+                        <div id="timerCountdown" class="text-2xl font-black tracking-widest tabular-nums">00:00</div>
+                        <div id="timerStatusLabel" class="text-xs font-bold mt-0.5 text-slate-400">טעינה...</div>
                     </div>
                 </div>
                 <!-- Progress Bar -->
-                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mt-4">
+                <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-3">
                     <div id="timerProgressBar" class="h-full rounded-full transition-all duration-1000" style="width: 100%"></div>
                 </div>
             </div>
 
             <!-- Vitamin D Section (Left Column in RTL) -->
-            <div id="vitaminDSection" class="p-2 rounded-3xl border shadow-md flex flex-col justify-between transition duration-300">
-                <div class="flex flex-col sm:flex-row justify-between items-center">
-                    <div class="flex items-center">
-                        <span id="vitDEmoji" class="text-4xl">☀️</span>
+            <div id="vitaminDSection" class="p-4 rounded-2xl border shadow-sm flex flex-col justify-between transition duration-300">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div class="flex items-center gap-3">
+                        <span id="vitDEmoji" class="text-2xl sm:text-3xl">☀️</span>
                         <div>
-                            <h3 class="text-lg font-black">ויטמין די יומי (מתאפס בכל חצות)</h3>
+                            <h3 class="text-base font-bold">ויטמין די יומי (מתאפס בכל חצות)</h3>
                         </div>
                     </div>
                     <div class="text-center sm:text-right">
-                        <div id="vitDStatusLabel" class="text-lg font-black">טעינה...</div>
-                        <div id="vitDTimeLabel" class="text-xs font-bold mt-1 text-slate-400">מחשב נתונים...</div>
+                        <div id="vitDStatusLabel" class="text-base font-black">טעינה...</div>
+                        <div id="vitDTimeLabel" class="text-xs font-bold mt-0.5 text-slate-400">מחשב נתונים...</div>
                     </div>
                 </div>
             </div>
@@ -860,7 +860,7 @@ def run_analysis():
 
             if (!bottleTimer || !bottleTimer.timestamp) {{
                 // No timer set
-                section.className = "mb-8 p-6 rounded-3xl border border-slate-200 bg-slate-50 text-slate-600 shadow-sm block";
+                section.className = "p-4 rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 shadow-sm flex flex-col justify-between transition duration-500";
                 emoji.textContent = "ℹ️";
                 title.textContent = "לא הופעל טיימר לבקבוק";
                 desc.textContent = "ניתן להפעיל טיימר חדש של שעה אחת בעמוד הוספת מדד ✍️";
@@ -884,7 +884,7 @@ def run_analysis():
 
                 if (timeRemaining > 0) {{
                     // Bottle is active (less than 1 hour old)
-                    section.className = "mb-8 p-6 rounded-3xl border border-blue-100 bg-blue-50/50 text-blue-900 shadow-sm block";
+                    section.className = "p-4 rounded-2xl border border-blue-100 bg-blue-50/50 text-blue-900 shadow-sm flex flex-col justify-between transition duration-500";
                     emoji.textContent = "🍼⏳";
                     title.textContent = "בקבוק פעיל בשימוש";
                     
@@ -895,7 +895,7 @@ def run_analysis():
                     const mins = Math.floor(timeRemaining / 60000);
                     const secs = Math.floor((timeRemaining % 60000) / 1000);
                     countdown.textContent = `${{mins.toString().padStart(2, '0')}}:${{secs.toString().padStart(2, '0')}}`;
-                    statusLabel.className = "text-xs font-bold mt-1 text-blue-500 animate-pulse";
+                    statusLabel.className = "text-xs font-bold mt-0.5 text-blue-500 animate-pulse";
                     statusLabel.textContent = "בקבוק בתוקף - ניתן להאכיל";
 
                     // Update progress bar (shrinking)
@@ -904,7 +904,7 @@ def run_analysis():
                     pBar.className = "h-full bg-blue-500 rounded-full transition-all duration-1000";
                 }} else {{
                     // Bottle is expired (more than 1 hour old)
-                    section.className = "mb-8 p-6 rounded-3xl border border-red-200 bg-red-50 text-red-900 shadow-md block animate-pulse";
+                    section.className = "p-4 rounded-2xl border border-red-200 bg-red-50 text-red-900 shadow-sm flex flex-col justify-between transition duration-500 animate-pulse";
                     emoji.textContent = "⚠️🚨";
                     title.textContent = "הבקבוק פג תוקף!";
                     
@@ -912,7 +912,7 @@ def run_analysis():
                     desc.textContent = `הבקבוק הוגש ב-${{minStarted}} (עברה יותר משעה). יש להשליך את שאריות החלב עקב סכנת חיידקים!`;
                     
                     countdown.textContent = "00:00";
-                    statusLabel.className = "text-xs font-bold mt-1 text-red-600";
+                    statusLabel.className = "text-xs font-bold mt-0.5 text-red-600";
                     statusLabel.textContent = "פג תוקף - להשליך לפח!";
                     
                     pBar.style.width = "100%";
@@ -990,26 +990,30 @@ def run_analysis():
 
             if (vitDEvent) {{
                 // Given today!
-                card.className = "p-6 rounded-3xl border border-emerald-100 bg-emerald-50/50 text-emerald-900 shadow-sm flex flex-col justify-between transition duration-300";
+                card.className = "p-4 rounded-2xl border border-emerald-100 bg-emerald-50/50 text-emerald-900 shadow-sm flex flex-col justify-between transition duration-300";
                 emoji.textContent = "☀️✅";
                 statusLabel.textContent = "ניתן היום! 🎉";
-                statusLabel.className = "text-lg font-black text-emerald-600";
+                statusLabel.className = "text-base font-bold text-emerald-600";
                 timeLabel.textContent = `ניתן ב-${{vitDEvent.time}} על ידי ${{vitDEvent.sender}}`;
-                timeLabel.className = "text-xs font-bold mt-1 text-emerald-500";
+                timeLabel.className = "text-xs font-bold mt-0.5 text-emerald-500";
                 
-                pBar.style.width = "100%";
-                pBar.className = "h-full rounded-full bg-emerald-500 transition-all duration-1000";
+                if (pBar) {{
+                    pBar.style.width = "100%";
+                    pBar.className = "h-full rounded-full bg-emerald-500 transition-all duration-1000";
+                }}
             }} else {{
                 // Not given today!
-                card.className = "p-6 rounded-3xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col justify-between transition duration-300 animate-pulse";
+                card.className = "p-4 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col justify-between transition duration-300 animate-pulse";
                 emoji.textContent = "☀️❌";
                 statusLabel.textContent = "טרם ניתן היום";
-                statusLabel.className = "text-lg font-black text-amber-600";
+                statusLabel.className = "text-base font-bold text-amber-600";
                 timeLabel.textContent = "נא להעניק את טיפות הוויטמין די היומיות";
-                timeLabel.className = "text-xs font-bold mt-1 text-amber-500";
+                timeLabel.className = "text-xs font-bold mt-0.5 text-amber-500";
                 
-                pBar.style.width = "100%";
-                pBar.className = "h-full rounded-full bg-amber-400 transition-all duration-1000";
+                if (pBar) {{
+                    pBar.style.width = "100%";
+                    pBar.className = "h-full rounded-full bg-amber-400 transition-all duration-1000";
+                }}
             }}
         }}
 
