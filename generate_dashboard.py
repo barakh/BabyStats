@@ -326,6 +326,16 @@ def run_analysis():
             </div>
         </div>
 
+        <!-- Recent Events Section (Last 5) -->
+        <div class="card p-6 mb-8 bg-white border border-slate-100 shadow-md">
+            <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <span>📋</span> 5 האירועים האחרונים ביומן המדדים
+            </h3>
+            <div id="recentEventsList" class="space-y-2">
+                <!-- Last 5 events populated dynamically by JS -->
+            </div>
+        </div>
+
         <!-- Quick Summary Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <!-- Feedings card -->
@@ -914,8 +924,54 @@ def run_analysis():
             setInterval(updateTimer, 1000);
         }}
 
-        // Initialize bottle timer on page load
+        // 7. Render Last 5 Events as an ultra-compact row list (matching bottom event log)
+        function renderRecentEvents() {{
+            const listContainer = document.getElementById('recentEventsList');
+            if (listContainer) {{
+                const last5 = [...allEvents].reverse().slice(0, 5);
+                listContainer.innerHTML = '';
+                
+                last5.forEach(ev => {{
+                    let emoji = "📝";
+                    let typeText = "אירוע";
+                    
+                    if (ev.type === 'feeding') {{
+                        emoji = "🍼";
+                        typeText = `האכלה: ${{ev.amount_ml ? ev.amount_ml + ' מל' : ''}} (${{ev.feed_type}})`;
+                    }} else if (ev.type === 'diaper') {{
+                        emoji = "🍑";
+                        typeText = `חיתול: ${{ev.pee ? '💦' : ''}} ${{ev.poop ? '💩' : ''}}`;
+                    }} else if (ev.type === 'weight') {{
+                        emoji = "⚖️";
+                        typeText = `משקל: ${{ev.value}} גרם`;
+                    }} else if (ev.type === 'bilirubin') {{
+                        emoji = "☀️";
+                        typeText = `בילירובין: ${{ev.value}} mg/dL`;
+                    }}
+                    
+                    const row = document.createElement('div');
+                    row.className = "flex justify-between items-center p-2 bg-slate-50 border border-slate-100 rounded-lg hover:bg-slate-100 text-[11px] sm:text-xs";
+                    
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2 truncate">
+                            <span>${{emoji}}</span>
+                            <span class="font-bold text-slate-700">${{typeText}}</span>
+                            <span class="text-slate-300">|</span>
+                            <span class="text-slate-500 truncate max-w-[150px] sm:max-w-md">${{ev.text}}</span>
+                        </div>
+                        <div class="text-slate-400 flex items-center gap-2">
+                            <span>${{ev.sender}}</span>
+                            <span>${{ev.date}} ${{ev.time}}</span>
+                        </div>
+                    `;
+                    listContainer.appendChild(row);
+                }});
+            }}
+        }}
+
+        // Initialize both on page load
         initBottleTimer();
+        renderRecentEvents();
     </script>
 </body>
 </html>
