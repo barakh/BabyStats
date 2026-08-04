@@ -3,6 +3,7 @@ import socketserver
 import urllib.parse
 import json
 import os
+import threading
 from datetime import datetime
 import generate_dashboard
 
@@ -12,23 +13,36 @@ FEEDINGS_MANUAL = "/home/burek/Documents/Snow/feedings_manual.json"
 DIAPERS_MANUAL = "/home/burek/Documents/Snow/diapers_manual.json"
 MEASUREMENTS_MANUAL = "/home/burek/Documents/Snow/measurements_manual.json"
 
+# Global lock for thread-safe concurrent file access
+file_lock = threading.Lock()
+
 def load_manual_json(path):
-    if os.path.exists(path):
-        try:
-            with open(path, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except Exception:
-            return []
-    return []
+    with file_lock:
+        if os.path.exists(path):
+            try:
+                with open(path, 'r', encoding='utf-8') as f:
+                    return json.load(f)
+            except Exception:
+                return []
+        return []
 
 def save_manual_json(path, data):
-    with open(path, 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    with file_lock:
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
 
 def append_to_manual_json(path, entry):
-    data = load_manual_json(path)
-    data.append(entry)
-    save_manual_json(path, data)
+    with file_lock:
+        data = []
+        if os.path.exists(path):
+            try:
+                with open(path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+            except Exception:
+                pass
+        data.append(entry)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
 
 class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -38,7 +52,8 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         if path == "/" or path == "/index.html" or path == "/status":
             # Force regeneration of dashboard before serving, to ensure it's always up to date
             try:
-                generate_dashboard.run_analysis()
+                with file_lock:
+                    generate_dashboard.run_analysis()
             except Exception as e:
                 print(f"Error regenerating dashboard: {e}")
 
@@ -201,7 +216,8 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
             # Instantly regenerate dashboard so they see the change immediately
             try:
-                generate_dashboard.run_analysis()
+                with file_lock:
+                    generate_dashboard.run_analysis()
                 print("Dashboard updated successfully after manual entry.")
             except Exception as e:
                 print(f"Error regenerating dashboard: {e}")
@@ -522,10 +538,13 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 </html>
 """
 
+class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    pass
+
 def run_server():
     # Make sure standard socket server allows address reuse to avoid port binding errors on restarts
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(("", PORT), BabyStatusHandler) as httpd:
+    ThreadingHTTPServer.allow_reuse_address = True
+    with ThreadingHTTPServer(("", PORT), BabyStatusHandler) as httpd:
         print(f"HTTP Server running at http://localhost:{PORT}")
         print("Ready for parents to view dashboard at '/' and add measurements at '/add'")
         try:
