@@ -933,20 +933,15 @@ def run_analysis():
                 
                 last5.forEach(ev => {{
                     let emoji = "📝";
-                    let typeText = "אירוע";
                     
                     if (ev.type === 'feeding') {{
                         emoji = "🍼";
-                        typeText = `האכלה: ${{ev.amount_ml ? ev.amount_ml + ' מל' : ''}} (${{ev.feed_type}})`;
                     }} else if (ev.type === 'diaper') {{
                         emoji = "🍑";
-                        typeText = `חיתול: ${{ev.pee ? '💦' : ''}} ${{ev.poop ? '💩' : ''}}`;
                     }} else if (ev.type === 'weight') {{
                         emoji = "⚖️";
-                        typeText = `משקל: ${{ev.value}} גרם`;
                     }} else if (ev.type === 'bilirubin') {{
                         emoji = "☀️";
-                        typeText = `בילירובין: ${{ev.value}} mg/dL`;
                     }}
                     
                     const row = document.createElement('div');
@@ -955,13 +950,11 @@ def run_analysis():
                     row.innerHTML = `
                         <div class="flex items-center gap-2 truncate">
                             <span>${{emoji}}</span>
-                            <span class="font-bold text-slate-700">${{typeText}}</span>
-                            <span class="text-slate-300">|</span>
-                            <span class="text-slate-500 truncate max-w-[150px] sm:max-w-md">${{ev.text}}</span>
+                            <span class="font-bold text-slate-700">${{ev.text}}</span>
                         </div>
                         <div class="text-slate-400 flex items-center gap-2">
                             <span>${{ev.sender}}</span>
-                            <span>${{ev.date}} ${{ev.time}}</span>
+                            <span>${{ev.time}}</span>
                         </div>
                     `;
                     listContainer.appendChild(row);

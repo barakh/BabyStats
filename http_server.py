@@ -301,17 +301,17 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍑</span> חיתול
                 </button>
+                <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>💊</span> ויטמין די
+                </button>
+                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>⏳</span> בקבוק חדש
+                </button>
                 <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>⚖️</span> משקל
                 </button>
                 <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>☀️</span> בילירובין
-                </button>
-                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
-                    <span>⏳</span> בקבוק חדש
-                </button>
-                <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
-                    <span>💊</span> ויטמין די
                 </button>
             </div>
 
