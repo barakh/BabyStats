@@ -409,13 +409,13 @@ def run_analysis():
             </div>
         </div>
 
-        <!-- Recent Events Section (Last 5) -->
-        <div class="card p-6 mb-8 bg-white border border-slate-100 shadow-md">
-            <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <!-- Recent Events Section (Last 10) -->
+        <div class="card p-3 mb-5 bg-white border border-slate-100 shadow-md">
+            <h3 class="text-base font-black text-slate-800 mb-2 flex items-center gap-2">
                 <span>📋</span> 10 האירועים האחרונים ביומן המדדים
             </h3>
-            <div id="recentEventsList" class="space-y-2">
-                <!-- Last 5 events populated dynamically by JS -->
+            <div id="recentEventsList" class="space-y-1">
+                <!-- Last 10 events populated dynamically by JS -->
             </div>
         </div>
 
@@ -1007,14 +1007,14 @@ def run_analysis():
                     }}
                     
                     const row = document.createElement('div');
-                    row.className = "flex justify-between items-center p-2 bg-slate-50 border border-slate-100 rounded-lg hover:bg-slate-100 text-[11px] sm:text-xs";
+                    row.className = "flex justify-between items-center py-1 px-2 bg-slate-50 border border-slate-100 rounded-lg hover:bg-slate-100 text-xs sm:text-sm";
                     
                     row.innerHTML = `
                         <div class="flex items-center gap-2 truncate">
                             <span>${{emoji}}</span>
-                            <span class="font-bold text-slate-700">${{ev.text}}</span>
+                            <span class="font-extrabold text-slate-800">${{ev.text}}</span>
                         </div>
-                        <div class="text-slate-400 flex items-center gap-2">
+                        <div class="text-slate-500 font-bold flex items-center gap-2">
                             <span>${{ev.sender}}</span>
                             <span>${{ev.time}}</span>
                         </div>
