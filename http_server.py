@@ -333,7 +333,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     <div>
                         <label class="block text-base font-black text-slate-700 mb-0.5" for="sender">הורה מדווח</label>
                         <select name="sender" id="sender" onchange="toggleSenderOther()" required class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
-                            <option value="Barak">Barak 👨</option>
+                            <option value="Barak">Barak ⚡️</option>
                             <option value="תמר Wonder Woman">תמר Wonder Woman 🦸‍♀️</option>
                             <option value="Other">אחר...</option>
                         </select>

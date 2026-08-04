@@ -581,7 +581,7 @@ def run_analysis():
                     <!-- Progress Bar Barak -->
                     <div>
                         <div class="flex justify-between text-sm font-semibold text-slate-700 mb-1">
-                            <span class="flex items-center gap-1">👨 Barak: <strong>{parent_stats['Barak']['total']} דיווחים</strong></span>
+                            <span class="flex items-center gap-1">⚡️ Barak: <strong>{parent_stats['Barak']['total']} דיווחים</strong></span>
                             <span>{round(parent_stats['Barak']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100, 1)}%</span>
                         </div>
                         <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
