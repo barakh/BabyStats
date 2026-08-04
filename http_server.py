@@ -12,6 +12,7 @@ HTML_FILE_PATH = "/home/burek/Documents/Snow/baby_status_analysis.html"
 FEEDINGS_MANUAL = "/home/burek/Documents/Snow/feedings_manual.json"
 DIAPERS_MANUAL = "/home/burek/Documents/Snow/diapers_manual.json"
 MEASUREMENTS_MANUAL = "/home/burek/Documents/Snow/measurements_manual.json"
+VITAMINS_MANUAL = "/home/burek/Documents/Snow/vitamins_manual.json"
 
 # Global lock for thread-safe concurrent file access
 file_lock = threading.Lock()
@@ -214,6 +215,18 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 }
                 save_manual_json("/home/burek/Documents/Snow/bottle_timer.json", entry)
 
+            elif event_type == "vitamin_d":
+                desc = "ויטמין די ☀️ (ניתן בהצלחה)"
+                entry = {
+                    'type': 'vitamin_d',
+                    'timestamp': timestamp,
+                    'date': date_val,
+                    'time': time_val,
+                    'sender': sender,
+                    'text': desc
+                }
+                append_to_manual_json(VITAMINS_MANUAL, entry)
+
             # Instantly regenerate dashboard so they see the change immediately
             try:
                 with file_lock:
@@ -281,10 +294,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         <div class="bg-white rounded-3xl p-6 shadow-xl border border-slate-100">
             
             <!-- Type Tabs Selector -->
-            <div class="grid grid-cols-5 gap-1 bg-slate-100 p-1.5 rounded-2xl">
-                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
-                    <span>⏳</span> בקבוק חדש
-                </button>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-8 bg-slate-100 p-1.5 rounded-2xl">
                 <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍼</span> האכלה
                 </button>
@@ -296,6 +306,12 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 </button>
                 <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
                     <span>☀️</span> בילירובין
+                </button>
+                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>⏳</span> בקבוק חדש
+                </button>
+                <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-3 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>💊</span> ויטמין די
                 </button>
             </div>
 
@@ -423,6 +439,18 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     <div class="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-between">
                         <span class="text-sm font-semibold text-indigo-800">הפעלת טיימר ספירה לאחור לשעה</span>
                         <span class="text-xs text-indigo-500 font-bold">תוקף: 1 שעה</span>
+                    </div>
+                </div>
+
+                <!-- 7. Vitamin D Specific Section -->
+                <div id="section-vitamin_d" class="form-section hidden space-y-4">
+                    <h3 class="text-sm font-bold text-amber-600 border-b border-amber-50 pb-1">☀️ ויטמין די</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        יש לתת לתינוק מנת טיפות ויטמין די (ויטמין D3) פעם אחת ביום בהתאם להנחיות טיפת חלב.
+                    </p>
+                    <div class="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-between">
+                        <span class="text-sm font-semibold text-amber-800">רישום מנת ויטמין די ליום זה</span>
+                        <span class="text-xs text-amber-500 font-bold">מנה: 1 מנה יומית</span>
                     </div>
                 </div>
 

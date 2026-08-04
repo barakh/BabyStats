@@ -25,6 +25,7 @@ def run_analysis():
     feedings = load_json(feedings_path) + load_json(feedings_manual_path)
     diapers = load_json(diapers_path) + load_json(diapers_manual_path)
     measurements = load_json(measurements_path) + load_json(measurements_manual_path)
+    vitamins = load_json("/home/burek/Documents/Snow/vitamins_manual.json")
     
     # Load bottle timer (dict, not list)
     bottle_timer = {}
@@ -39,9 +40,10 @@ def run_analysis():
     feedings.sort(key=lambda x: x['timestamp'])
     diapers.sort(key=lambda x: x['timestamp'])
     measurements.sort(key=lambda x: x['timestamp'])
+    vitamins.sort(key=lambda x: x['timestamp'])
     
     # Construct all_events dynamically by merging and sorting
-    all_events = feedings + diapers + measurements
+    all_events = feedings + diapers + measurements + vitamins
     all_events.sort(key=lambda x: x['timestamp'])
 
     # 1. Define date range dynamically based on all events
@@ -305,24 +307,43 @@ def run_analysis():
     <!-- Main Container -->
     <main class="max-w-7xl mx-auto px-4 md:px-6 pb-16">
 
-        <!-- Bottle Timer Section -->
-        <div id="bottleTimerSection" class="hidden mb-8 p-6 rounded-3xl transition duration-500 border shadow-md">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div class="flex items-center gap-4">
-                    <span id="timerEmoji" class="text-4xl">🍼</span>
-                    <div>
-                        <h3 id="timerTitle" class="text-lg font-black">בקבוק פעיל</h3>
-                        <p id="timerDesc" class="text-sm text-slate-500 mt-0.5">זמן שחלף / נותר לשימוש בבקבוק זה</p>
+        <!-- Active Statuses Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 mb-8">
+            <!-- Bottle Timer Section (Right Column in RTL) -->
+            <div id="bottleTimerSection" class="p-2 rounded-3xl transition duration-500 border shadow-md flex flex-col justify-between">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center gap-4">
+                        <span id="timerEmoji" class="text-4xl">🍼</span>
+                        <div>
+                            <h3 id="timerTitle" class="text-lg font-black">בקבוק פעיל</h3>
+                            <p id="timerDesc" class="text-sm text-slate-500 mt-0.5">זמן שחלף / נותר לשימוש בבקבוק זה</p>
+                        </div>
+                    </div>
+                    <div class="text-center sm:text-right">
+                        <div id="timerCountdown" class="text-3xl font-black tracking-widest tabular-nums">00:00</div>
+                        <div id="timerStatusLabel" class="text-xs font-bold mt-1 text-slate-400">טעינה...</div>
                     </div>
                 </div>
-                <div class="text-center sm:text-right">
-                    <div id="timerCountdown" class="text-3xl font-black tracking-widest tabular-nums">00:00</div>
-                    <div id="timerStatusLabel" class="text-xs font-bold mt-1 text-slate-400">טעינה...</div>
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mt-4">
+                    <div id="timerProgressBar" class="h-full rounded-full transition-all duration-1000" style="width: 100%"></div>
                 </div>
             </div>
-            <!-- Progress Bar -->
-            <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mt-4">
-                <div id="timerProgressBar" class="h-full rounded-full transition-all duration-1000" style="width: 100%"></div>
+
+            <!-- Vitamin D Section (Left Column in RTL) -->
+            <div id="vitaminDSection" class="p-2 rounded-3xl border shadow-md flex flex-col justify-between transition duration-300">
+                <div class="flex flex-col sm:flex-row justify-between items-center">
+                    <div class="flex items-center">
+                        <span id="vitDEmoji" class="text-4xl">☀️</span>
+                        <div>
+                            <h3 class="text-lg font-black">ויטמין די יומי (מתאפס בכל חצות)</h3>
+                        </div>
+                    </div>
+                    <div class="text-center sm:text-right">
+                        <div id="vitDStatusLabel" class="text-lg font-black">טעינה...</div>
+                        <div id="vitDTimeLabel" class="text-xs font-bold mt-1 text-slate-400">מחשב נתונים...</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -969,9 +990,54 @@ def run_analysis():
             }}
         }}
 
-        // Initialize both on page load
+        // 8. Check and display daily Vitamin D drops status (zeroed each day)
+        function checkVitaminD() {{
+            // Find the last date of the timeline
+            const lastDate = dailyData[dailyData.length - 1].date;
+            
+            // Search allEvents for Vitamin D drop events on lastDate
+            const vitDEvent = allEvents.find(ev => {{
+                const isCorrectDate = ev.date === lastDate;
+                const containsVitDText = ev.text && (ev.text.includes("ויטמין די") || ev.text.includes("ויטמין D"));
+                const isVitDType = ev.type === 'vitamin_d';
+                return isCorrectDate && (containsVitDText || isVitDType);
+            }});
+
+            const card = document.getElementById('vitaminDSection');
+            const emoji = document.getElementById('vitDEmoji');
+            const statusLabel = document.getElementById('vitDStatusLabel');
+            const timeLabel = document.getElementById('vitDTimeLabel');
+            const pBar = document.getElementById('vitDProgressBar');
+
+            if (vitDEvent) {{
+                // Given today!
+                card.className = "p-6 rounded-3xl border border-emerald-100 bg-emerald-50/50 text-emerald-900 shadow-sm flex flex-col justify-between transition duration-300";
+                emoji.textContent = "☀️✅";
+                statusLabel.textContent = "ניתן היום! 🎉";
+                statusLabel.className = "text-lg font-black text-emerald-600";
+                timeLabel.textContent = `ניתן ב-${{vitDEvent.time}} על ידי ${{vitDEvent.sender}}`;
+                timeLabel.className = "text-xs font-bold mt-1 text-emerald-500";
+                
+                pBar.style.width = "100%";
+                pBar.className = "h-full rounded-full bg-emerald-500 transition-all duration-1000";
+            }} else {{
+                // Not given today!
+                card.className = "p-6 rounded-3xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col justify-between transition duration-300 animate-pulse";
+                emoji.textContent = "☀️❌";
+                statusLabel.textContent = "טרם ניתן היום";
+                statusLabel.className = "text-lg font-black text-amber-600";
+                timeLabel.textContent = "נא להעניק את טיפות הוויטמין די היומיות";
+                timeLabel.className = "text-xs font-bold mt-1 text-amber-500";
+                
+                pBar.style.width = "100%";
+                pBar.className = "h-full rounded-full bg-amber-400 transition-all duration-1000";
+            }}
+        }}
+
+        // Initialize all on page load
         initBottleTimer();
         renderRecentEvents();
+        checkVitaminD();
     </script>
 </body>
 </html>
