@@ -350,7 +350,7 @@ def run_analysis():
         <!-- Recent Events Section (Last 5) -->
         <div class="card p-6 mb-8 bg-white border border-slate-100 shadow-md">
             <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
-                <span>📋</span> 5 האירועים האחרונים ביומן המדדים
+                <span>📋</span> 10 האירועים האחרונים ביומן המדדים
             </h3>
             <div id="recentEventsList" class="space-y-2">
                 <!-- Last 5 events populated dynamically by JS -->
@@ -928,7 +928,7 @@ def run_analysis():
         function renderRecentEvents() {{
             const listContainer = document.getElementById('recentEventsList');
             if (listContainer) {{
-                const last5 = [...allEvents].reverse().slice(0, 5);
+                const last5 = [...allEvents].reverse().slice(0, 10);
                 listContainer.innerHTML = '';
                 
                 last5.forEach(ev => {{
