@@ -316,7 +316,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
             </div>
 
             <!-- Single Form -->
-            <form action="/add" method="POST" class="space-y-6">
+            <form action="/add" method="POST" onsubmit="saveSenderCookie()" class="space-y-6">
                 <!-- Hidden Field to pass active event_type -->
                 <input type="hidden" name="event_type" id="event_type" value="feeding">
 
@@ -337,7 +337,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                             <option value="תמר Wonder Woman">תמר Wonder Woman 🦸‍♀️</option>
                             <option value="Other">אחר...</option>
                         </select>
-                        <input type="text" name="sender_other" id="sender_other" placeholder="שם המדווח" class="hidden mt-2 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" name="sender_other" id="sender_other" oninput="saveSenderCookie()" placeholder="שם המדווח" class="hidden mt-2 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
 
@@ -533,6 +533,41 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 otherInput.classList.add('hidden');
                 otherInput.required = false;
             }}
+            saveSenderCookie();
+        }}
+
+        function saveSenderCookie() {{
+            const senderSelect = document.getElementById('sender').value;
+            let finalSender = senderSelect;
+            if (senderSelect === 'Other') {{
+                finalSender = document.getElementById('sender_other').value;
+            }}
+            document.cookie = "sender=" + encodeURIComponent(finalSender) + ";max-age=31536000;path=/";
+        }}
+
+        function loadSenderCookie() {{
+            const name = "sender=";
+            const decodedCookie = decodeURIComponent(document.cookie);
+            const ca = decodedCookie.split(';');
+            let savedSender = "";
+            for (let i = 0; i < ca.length; i++) {{
+                let c = ca[i].trim();
+                if (c.indexOf(name) == 0) {{
+                    savedSender = c.substring(name.length, c.length);
+                    break;
+                }}
+            }}
+            if (savedSender) {{
+                const senderSelect = document.getElementById('sender');
+                const otherInput = document.getElementById('sender_other');
+                if (savedSender === 'Barak' || savedSender === 'תמר Wonder Woman') {{
+                    senderSelect.value = savedSender;
+                }} else {{
+                    senderSelect.value = 'Other';
+                    otherInput.value = savedSender;
+                }}
+                toggleSenderOther();
+            }}
         }}
 
         function setAmount(val) {{
@@ -560,6 +595,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         }});
 
         // Run on load
+        loadSenderCookie();
         toggleFeedingFields();
     </script>
 </body>
