@@ -13,6 +13,7 @@ FEEDINGS_MANUAL = "/home/burek/Documents/Snow/feedings_manual.json"
 DIAPERS_MANUAL = "/home/burek/Documents/Snow/diapers_manual.json"
 MEASUREMENTS_MANUAL = "/home/burek/Documents/Snow/measurements_manual.json"
 VITAMINS_MANUAL = "/home/burek/Documents/Snow/vitamins_manual.json"
+STERILIZATIONS_MANUAL = "/home/burek/Documents/Snow/sterilizations_manual.json"
 
 # Global lock for thread-safe concurrent file access
 file_lock = threading.Lock()
@@ -105,6 +106,8 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 files_to_check = [MEASUREMENTS_MANUAL, "/home/burek/Documents/Snow/measurements.json"]
             elif ev_type == 'vitamin_d':
                 files_to_check = [VITAMINS_MANUAL]
+            elif ev_type == 'sterilization':
+                files_to_check = [STERILIZATIONS_MANUAL]
 
             deleted_any = False
             with file_lock:
@@ -281,6 +284,18 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 }
                 append_to_manual_json(VITAMINS_MANUAL, entry)
 
+            elif event_type == "sterilization":
+                desc = "סטריליזציה יומית 🧼 (בוצע בהצלחה)"
+                entry = {
+                    'type': 'sterilization',
+                    'timestamp': timestamp,
+                    'date': date_val,
+                    'time': time_val,
+                    'sender': sender,
+                    'text': desc
+                }
+                append_to_manual_json(STERILIZATIONS_MANUAL, entry)
+
             # Instantly regenerate dashboard so they see the change immediately
             try:
                 with file_lock:
@@ -348,23 +363,26 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         <div class="bg-white rounded-xl p-3 shadow-xl border border-slate-100">
             
             <!-- Type Tabs Selector -->
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mb-2.5 bg-slate-100 p-0.5 rounded-xl">
-                <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-1.5 rounded-lg text-sm sm:text-base font-black text-slate-600 transition flex flex-col items-center gap-1">
+            <div class="grid grid-cols-4 sm:grid-cols-7 gap-1 mb-2 bg-slate-100 p-0.5 rounded-xl">
+                <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍼</span> האכלה
                 </button>
-                <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-1.5 rounded-lg text-sm sm:text-base font-black text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍑</span> חיתול
                 </button>
-                <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-1.5 rounded-lg text-sm sm:text-base font-black text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>💊</span> ויטמין די
                 </button>
-                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-1.5 rounded-lg text-sm sm:text-base font-black text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('sterilization')" id="tab-sterilization" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>🧼</span> סטריליזציה
+                </button>
+                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>⏳</span> בקבוק חדש
                 </button>
-                <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-1.5 rounded-lg text-sm sm:text-base font-black text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>⚖️</span> משקל
                 </button>
-                <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-1.5 rounded-lg text-sm sm:text-base font-black text-slate-600 transition flex flex-col items-center gap-1">
+                <button type="button" onclick="switchTab('bilirubin')" id="tab-bilirubin" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>☀️</span> בילירובין
                 </button>
             </div>
@@ -505,6 +523,18 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     <div class="p-2 bg-amber-50 border border-amber-100 rounded-xl flex items-center justify-between">
                         <span class="text-base font-black text-amber-850">רישום מנת ויטמין די ליום זה</span>
                         <span class="text-sm text-amber-500 font-black">מנה: 1 מנה יומית</span>
+                    </div>
+                </div>
+
+                <!-- 8. Sterilization Specific Section -->
+                <div id="section-sterilization" class="form-section hidden space-y-2.5">
+                    <h3 class="text-lg font-black text-teal-600 border-b border-teal-50 pb-0.5">🧼 סטריליזציה יומית</h3>
+                    <p class="text-base text-slate-700 leading-relaxed font-black">
+                        יש לבצע סטריליזציה לבקבוקים, מוצצים וחלקי משאבה פעם אחת ביום לשמירה על היגיינה מרבית.
+                    </p>
+                    <div class="p-2 bg-teal-50 border border-teal-100 rounded-xl flex items-center justify-between">
+                        <span class="text-base font-black text-teal-850">רישום ביצוע סטריליזציה ליום זה</span>
+                        <span class="text-sm text-teal-500 font-black">מנה: בוצע 🧼</span>
                     </div>
                 </div>
 

@@ -26,6 +26,7 @@ def run_analysis():
     diapers = load_json(diapers_path) + load_json(diapers_manual_path)
     measurements = load_json(measurements_path) + load_json(measurements_manual_path)
     vitamins = load_json("/home/burek/Documents/Snow/vitamins_manual.json")
+    sterilizations = load_json("/home/burek/Documents/Snow/sterilizations_manual.json")
     
     # Load bottle timer (dict, not list)
     bottle_timer = {}
@@ -41,9 +42,10 @@ def run_analysis():
     diapers.sort(key=lambda x: x['timestamp'])
     measurements.sort(key=lambda x: x['timestamp'])
     vitamins.sort(key=lambda x: x['timestamp'])
+    sterilizations.sort(key=lambda x: x['timestamp'])
     
     # Construct all_events dynamically by merging and sorting
-    all_events = feedings + diapers + measurements + vitamins
+    all_events = feedings + diapers + measurements + vitamins + sterilizations
     all_events.sort(key=lambda x: x['timestamp'])
 
     # 1. Define date range dynamically based on all events
@@ -392,30 +394,16 @@ def run_analysis():
                 </div>
             </div>
 
-            <!-- Vitamin D Section (Left Column in RTL) -->
-            <div id="vitaminDSection" class="p-4 rounded-2xl border shadow-sm flex flex-col justify-between transition duration-300">
-                <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
-                    <div class="flex items-center gap-3">
-                        <span id="vitDEmoji" class="text-2xl sm:text-3xl">☀️</span>
-                        <div>
-                            <h3 class="text-base font-bold">ויטמין די יומי (מתאפס בכל חצות)</h3>
-                        </div>
-                    </div>
-                    <div class="text-center sm:text-right">
-                        <div id="vitDStatusLabel" class="text-base font-black">טעינה...</div>
-                        <div id="vitDTimeLabel" class="text-xs font-bold mt-0.5 text-slate-400">מחשב נתונים...</div>
+            <!-- Daily Tasks Section (Left Column in RTL) -->
+            <div class="flex flex-col gap-3">
+                <!-- Vitamin D Section -->
+                <div id="vitaminDSection" class="transition duration-300"></div>
+
+                <!-- Sterilization Section -->
+                <div id="sterilizationSection" class="transition duration-300"></div>
+            </div>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Recent Events Section (Last 10) -->
-        <div class="card p-3 mb-5 bg-white border border-slate-100 shadow-md">
-            <h3 class="text-base font-black text-slate-800 mb-2 flex items-center gap-2">
-                <span>📋</span> 10 האירועים האחרונים ביומן המדדים
-            </h3>
-            <div id="recentEventsList" class="space-y-1">
-                <!-- Last 10 events populated dynamically by JS -->
             </div>
         </div>
 
@@ -429,6 +417,16 @@ def run_analysis():
                 <span id="lastHourFeed">🍼 0</span>
                 <span id="lastHourPoop">💩 0</span>
                 <span id="lastHourPee">💦 0</span>
+            </div>
+        </div>
+
+        <!-- Recent Events Section (Last 10) -->
+        <div class="card p-3 mb-5 bg-white border border-slate-100 shadow-md">
+            <h3 class="text-base font-black text-slate-800 mb-2 flex items-center gap-2">
+                <span>📋</span> 10 האירועים האחרונים ביומן המדדים
+            </h3>
+            <div id="recentEventsList" class="space-y-1">
+                <!-- Last 10 events populated dynamically by JS -->
             </div>
         </div>
 
@@ -1015,37 +1013,75 @@ def run_analysis():
             }});
 
             const card = document.getElementById('vitaminDSection');
-            const emoji = document.getElementById('vitDEmoji');
-            const statusLabel = document.getElementById('vitDStatusLabel');
-            const timeLabel = document.getElementById('vitDTimeLabel');
-            const pBar = document.getElementById('vitDProgressBar');
-
             if (vitDEvent) {{
-                // Given today!
-                card.className = "p-4 rounded-2xl border border-emerald-100 bg-emerald-50/50 text-emerald-900 shadow-sm flex flex-col justify-between transition duration-300";
-                emoji.textContent = "☀️✅";
-                statusLabel.textContent = "ניתן היום! 🎉";
-                statusLabel.className = "text-base font-bold text-emerald-600";
-                timeLabel.textContent = `ניתן ב-${{vitDEvent.time}} על ידי ${{vitDEvent.sender}}`;
-                timeLabel.className = "text-xs font-bold mt-0.5 text-emerald-500";
-                
-                if (pBar) {{
-                    pBar.style.width = "100%";
-                    pBar.className = "h-full rounded-full bg-emerald-500 transition-all duration-1000";
-                }}
+                // Done today! Render as a beautiful, compact one-liner matching the style of the last hour stats card
+                card.className = "py-2 px-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 text-emerald-950 shadow-sm flex items-center justify-between transition duration-300";
+                card.innerHTML = `
+                    <div class="text-xs sm:text-sm font-black text-emerald-800 flex items-center gap-1.5 pointer-events-none">
+                        <span>☀️✅</span>
+                        <span>ויטמין די יומי:</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-emerald-700 flex items-center gap-1.5 pointer-events-none">
+                        <span>ניתן ב-${{vitDEvent.time}} על ידי ${{vitDEvent.sender}} 🎉</span>
+                    </div>
+                `;
             }} else {{
-                // Not given today!
-                card.className = "p-4 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col justify-between transition duration-300 animate-pulse";
-                emoji.textContent = "☀️❌";
-                statusLabel.textContent = "טרם ניתן היום";
-                statusLabel.className = "text-base font-bold text-amber-600";
-                timeLabel.textContent = "נא להעניק את טיפות הוויטמין די היומיות";
-                timeLabel.className = "text-xs font-bold mt-0.5 text-amber-500";
-                
-                if (pBar) {{
-                    pBar.style.width = "100%";
-                    pBar.className = "h-full rounded-full bg-amber-400 transition-all duration-1000";
-                }}
+                // Not done today! Render as a pulsing warning card
+                card.className = "p-3 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-2 transition duration-300 animate-pulse";
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">☀️❌</span>
+                        <div>
+                            <h3 class="text-sm font-black">ויטמין די יומי</h3>
+                            <p class="text-[11px] text-amber-600 font-bold mt-0.5">טרם ניתן היום - נא להעניק את מנת הוויטמין די היומית</p>
+                        </div>
+                    </div>
+                    <div class="text-center sm:text-right font-black text-sm text-amber-600">
+                        טרם ניתן
+                    </div>
+                `;
+            }}
+        }}
+
+        // 8b. Check and display daily sterilization status (zeroed each day)
+        function checkSterilization() {{
+            const lastDate = dailyData[dailyData.length - 1].date;
+            
+            const sterilEvent = allEvents.find(ev => {{
+                const isCorrectDate = ev.date === lastDate;
+                const containsSterilText = ev.text && (ev.text.includes("סטריליזציה") || ev.text.includes("עיקור"));
+                const isSterilType = ev.type === 'sterilization';
+                return isCorrectDate && (containsSterilText || isSterilType);
+            }});
+
+            const card = document.getElementById('sterilizationSection');
+            if (sterilEvent) {{
+                // Done today! Render as a beautiful, compact one-liner
+                card.className = "py-2 px-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 text-emerald-950 shadow-sm flex items-center justify-between transition duration-300";
+                card.innerHTML = `
+                    <div class="text-xs sm:text-sm font-black text-emerald-800 flex items-center gap-1.5 pointer-events-none">
+                        <span>🧼✅</span>
+                        <span>סטריליזציה יומית:</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-emerald-700 flex items-center gap-1.5 pointer-events-none">
+                        <span>בוצעה ב-${{sterilEvent.time}} על ידי ${{sterilEvent.sender}} 🎉</span>
+                    </div>
+                `;
+            }} else {{
+                // Not done today! Render as a pulsing warning card
+                card.className = "p-3 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-2 transition duration-300 animate-pulse";
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🧼❌</span>
+                        <div>
+                            <h3 class="text-sm font-black">סטריליזציה יומית</h3>
+                            <p class="text-[11px] text-amber-600 font-bold mt-0.5">טרם בוצעה היום - נא לחטא את הבקבוקים והמוצצים</p>
+                        </div>
+                    </div>
+                    <div class="text-center sm:text-right font-black text-sm text-amber-600">
+                        טרם בוצע
+                    </div>
+                `;
             }}
         }}
 
@@ -1088,6 +1124,7 @@ def run_analysis():
             else if (ev.type === 'weight') emoji = "⚖️";
             else if (ev.type === 'bilirubin') emoji = "☀️";
             else if (ev.type === 'vitamin_d') emoji = "💊";
+            else if (ev.type === 'sterilization') emoji = "🧼";
 
             details.textContent = `${{emoji}} ${{ev.text}} (${{ev.sender}} - ${{ev.time}})`;
             
@@ -1113,6 +1150,7 @@ def run_analysis():
         initBottleTimer();
         renderRecentEvents();
         checkVitaminD();
+        checkSterilization();
         updateLastHourStats();
         
         // Refresh last hour stats periodically as time passes
