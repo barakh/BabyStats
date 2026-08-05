@@ -419,6 +419,19 @@ def run_analysis():
             </div>
         </div>
 
+        <!-- Last Hour Summary Card -->
+        <div class="card p-2.5 mb-5 bg-white border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="text-sm font-black text-slate-650 flex items-center gap-1.5">
+                <span>⏱️</span>
+                <span>בשעה האחרונה:</span>
+            </div>
+            <div class="flex items-center gap-4 text-base font-black text-slate-800 font-bold">
+                <span id="lastHourFeed">🍼 0</span>
+                <span id="lastHourPoop">💩 0</span>
+                <span id="lastHourPee">💦 0</span>
+            </div>
+        </div>
+
         <!-- Quick Summary Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <!-- Feedings card -->
@@ -1072,10 +1085,42 @@ def run_analysis():
             }}
         }}
 
+        // 9. Calculate and update stats for events in the last 60 minutes
+        function updateLastHourStats() {{
+            const now = new Date();
+            const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+            
+            let totalFeed = 0;
+            let totalPoo = 0;
+            let totalPee = 0;
+            
+            allEvents.forEach(ev => {{
+                const evTime = new Date(ev.timestamp);
+                if (evTime >= oneHourAgo && evTime <= now) {{
+                    if (ev.type === 'feeding') {{
+                        if (ev.amount_ml) {{
+                            totalFeed += ev.amount_ml;
+                        }}
+                    }} else if (ev.type === 'diaper') {{
+                        if (ev.poop === true || (ev.text && ev.text.includes('💩'))) totalPoo++;
+                        if (ev.pee === true || (ev.text && ev.text.includes('💦'))) totalPee++;
+                    }}
+                }}
+            }});
+            
+            document.getElementById('lastHourFeed').innerHTML = `🍼 ${{totalFeed}}`;
+            document.getElementById('lastHourPoop').innerHTML = `💩 ${{totalPoo}}`;
+            document.getElementById('lastHourPee').innerHTML = `💦 ${{totalPee}}`;
+        }}
+
         // Initialize all on page load
         initBottleTimer();
         renderRecentEvents();
         checkVitaminD();
+        updateLastHourStats();
+        
+        // Refresh last hour stats periodically as time passes
+        setInterval(updateLastHourStats, 10000);
     </script>
 </body>
 </html>
