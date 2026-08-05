@@ -1020,14 +1020,17 @@ def run_analysis():
                     }}
                     
                     const row = document.createElement('div');
-                    row.className = "flex justify-between items-center py-1 px-2 bg-slate-50 border border-slate-100 rounded-lg hover:bg-slate-100 text-xs sm:text-sm";
+                    row.className = "flex justify-between items-center py-1.5 px-2.5 bg-slate-50 border border-slate-100 rounded-lg hover:bg-red-50/50 hover:border-red-200 active:scale-[0.99] transition duration-150 cursor-pointer text-xs sm:text-sm";
+                    row.onclick = () => {{
+                        showDeleteBanner(ev);
+                    }};
                     
                     row.innerHTML = `
-                        <div class="flex items-center gap-2 truncate">
+                        <div class="flex items-center gap-2 truncate pointer-events-none">
                             <span>${{emoji}}</span>
                             <span class="font-extrabold text-slate-800">${{ev.text}}</span>
                         </div>
-                        <div class="text-slate-500 font-bold flex items-center gap-2">
+                        <div class="text-slate-500 font-bold flex items-center gap-2 pointer-events-none">
                             <span>${{ev.sender}}</span>
                             <span>${{ev.time}}</span>
                         </div>
@@ -1113,6 +1116,38 @@ def run_analysis():
             document.getElementById('lastHourPee').innerHTML = `💦 ${{totalPee}}`;
         }}
 
+        // 10. Show and Hide Delete Confirmation Banner
+        function showDeleteBanner(ev) {{
+            const banner = document.getElementById('deleteConfirmBanner');
+            const details = document.getElementById('deleteEventDetails');
+            
+            let emoji = "📝";
+            if (ev.type === 'feeding') emoji = "🍼";
+            else if (ev.type === 'diaper') emoji = "🍑";
+            else if (ev.type === 'weight') emoji = "⚖️";
+            else if (ev.type === 'bilirubin') emoji = "☀️";
+            else if (ev.type === 'vitamin_d') emoji = "💊";
+
+            details.textContent = `${{emoji}} ${{ev.text}} (${{ev.sender}} - ${{ev.time}})`;
+            
+            document.getElementById('deleteType').value = ev.type || '';
+            document.getElementById('deleteTimestamp').value = ev.timestamp || '';
+            document.getElementById('deleteText').value = ev.text || '';
+            document.getElementById('deleteSender').value = ev.sender || '';
+            
+            banner.classList.remove('hidden', 'translate-y-full');
+            banner.classList.add('translate-y-0');
+        }}
+
+        function hideDeleteBanner() {{
+            const banner = document.getElementById('deleteConfirmBanner');
+            banner.classList.remove('translate-y-0');
+            banner.classList.add('translate-y-full');
+            setTimeout(() => {{
+                banner.classList.add('hidden');
+            }}, 300);
+        }}
+
         // Initialize all on page load
         initBottleTimer();
         renderRecentEvents();
@@ -1122,6 +1157,31 @@ def run_analysis():
         // Refresh last hour stats periodically as time passes
         setInterval(updateLastHourStats, 10000);
     </script>
+
+    <!-- Delete Confirmation Banner -->
+    <div id="deleteConfirmBanner" class="fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur-md text-white px-6 py-4 border-t-2 border-red-500 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 hidden transform transition-all duration-300 translate-y-full">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl">⚠️</span>
+            <div>
+                <p class="text-sm sm:text-base font-bold text-slate-100">האם אתה בטוח שברצונך למחוק את האירוע הבא?</p>
+                <p id="deleteEventDetails" class="text-xs sm:text-sm text-red-300 mt-1 font-semibold"></p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+            <form id="deleteForm" action="/delete" method="POST" class="w-1/2 sm:w-auto">
+                <input type="hidden" name="type" id="deleteType">
+                <input type="hidden" name="timestamp" id="deleteTimestamp">
+                <input type="hidden" name="text" id="deleteText">
+                <input type="hidden" name="sender" id="deleteSender">
+                <button type="submit" class="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm sm:text-base shadow transition transform active:scale-95">
+                    כן, מחק אירוע 🗑️
+                </button>
+            </form>
+            <button onclick="hideDeleteBanner()" class="w-1/2 sm:w-auto bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-5 py-2.5 rounded-xl text-sm sm:text-base transition">
+                ביטול
+            </button>
+        </div>
+    </div>
 </body>
 </html>
 """

@@ -86,7 +86,61 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         url_parsed = urllib.parse.urlparse(self.path)
         path = url_parsed.path
 
-        if path == "/add" or path == "/add_measurement":
+        if path == "/delete":
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length).decode('utf-8')
+            params = urllib.parse.parse_qs(post_data)
+
+            ev_type = params.get('type', [''])[0]
+            timestamp = params.get('timestamp', [''])[0]
+            text = params.get('text', [''])[0]
+            sender = params.get('sender', [''])[0]
+
+            files_to_check = []
+            if ev_type == 'feeding':
+                files_to_check = [FEEDINGS_MANUAL, "/home/burek/Documents/Snow/feedings.json"]
+            elif ev_type == 'diaper':
+                files_to_check = [DIAPERS_MANUAL, "/home/burek/Documents/Snow/diapers.json"]
+            elif ev_type == 'weight' or ev_type == 'bilirubin':
+                files_to_check = [MEASUREMENTS_MANUAL, "/home/burek/Documents/Snow/measurements.json"]
+            elif ev_type == 'vitamin_d':
+                files_to_check = [VITAMINS_MANUAL]
+
+            deleted_any = False
+            with file_lock:
+                for file_path in files_to_check:
+                    if os.path.exists(file_path):
+                        try:
+                            with open(file_path, 'r', encoding='utf-8') as f:
+                                data = json.load(f)
+                            if isinstance(data, list):
+                                original_len = len(data)
+                                for i in range(len(data)):
+                                    ev = data[i]
+                                    if (ev.get('timestamp') == timestamp and 
+                                        ev.get('sender') == sender and 
+                                        ev.get('text') == text):
+                                        data.pop(i)
+                                        break
+                                if len(data) < original_len:
+                                    with open(file_path, 'w', encoding='utf-8') as f:
+                                        json.dump(data, f, ensure_ascii=False, indent=2)
+                                    deleted_any = True
+                        except Exception as e:
+                            print(f"Error deleting from {file_path}: {e}")
+
+            if deleted_any:
+                try:
+                    generate_dashboard.run_analysis()
+                    print(f"Deleted event and regenerated dashboard: {ev_type} at {timestamp}")
+                except Exception as e:
+                    print(f"Error regenerating dashboard on delete: {e}")
+
+            self.send_response(303)
+            self.send_header('Location', '/')
+            self.end_headers()
+
+        elif path == "/add" or path == "/add_measurement":
             content_length = int(self.headers['Content-Length'])
             post_data = self.rfile.read(content_length).decode('utf-8')
             params = urllib.parse.parse_qs(post_data)
