@@ -12,6 +12,11 @@ The tracking dashboard is completely optimized for a mobile-first experience so 
 | :---: | :---: | :---: |
 | <img src="screenshots/dashboard_mobile_top.png" width="250" alt="Main Dashboard" /> | <img src="screenshots/add_measurement_mobile.png" width="250" alt="Add Feeding Log" /> | <img src="screenshots/add_diaper_mobile.png" width="250" alt="Add Diaper Log" /> |
 
+<p align="left">
+  <b>📊 Daily Feeding Analysis Chart (🥛 Breast Milk, 🍼 Formula, 🌟 Colostrum)</b><br>
+  <img src="screenshots/feeding_chart_mobile.png" width="250" alt="Daily Feeding Chart" />
+</p>
+
 ---
 
 ## ✨ Core Features
