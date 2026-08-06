@@ -3,11 +3,12 @@ import json
 import os
 from datetime import datetime, timedelta
 
-chat_file_path = "/home/burek/Documents/Snow/WhatsApp Chat with האכלות ויציאות ❄️🐣😊🍑.txt"
-output_feedings_path = "/home/burek/Documents/Snow/feedings.json"
-output_diapers_path = "/home/burek/Documents/Snow/diapers.json"
-output_measurements_path = "/home/burek/Documents/Snow/measurements.json"
-output_all_events_path = "/home/burek/Documents/Snow/all_events.json"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+chat_file_path = os.path.join(BASE_DIR, "WhatsApp Chat with האכלות ויציאות ❄️🐣😊🍑.txt")
+output_feedings_path = os.path.join(BASE_DIR, "feedings.json")
+output_diapers_path = os.path.join(BASE_DIR, "diapers.json")
+output_measurements_path = os.path.join(BASE_DIR, "measurements.json")
+output_all_events_path = os.path.join(BASE_DIR, "all_events.json")
 
 HEBREW_NUMBERS = {
     'חמש': 5, 'חמישה': 5, 'עשר': 10, 'עשרה': 10, 'חצי': 30, 'רבע': 15,

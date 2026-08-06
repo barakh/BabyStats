@@ -8,12 +8,13 @@ from datetime import datetime
 import generate_dashboard
 
 PORT = 8000
-HTML_FILE_PATH = "/home/burek/Documents/Snow/baby_status_analysis.html"
-FEEDINGS_MANUAL = "/home/burek/Documents/Snow/feedings_manual.json"
-DIAPERS_MANUAL = "/home/burek/Documents/Snow/diapers_manual.json"
-MEASUREMENTS_MANUAL = "/home/burek/Documents/Snow/measurements_manual.json"
-VITAMINS_MANUAL = "/home/burek/Documents/Snow/vitamins_manual.json"
-STERILIZATIONS_MANUAL = "/home/burek/Documents/Snow/sterilizations_manual.json"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+HTML_FILE_PATH = os.path.join(BASE_DIR, "baby_status_analysis.html")
+FEEDINGS_MANUAL = os.path.join(BASE_DIR, "feedings_manual.json")
+DIAPERS_MANUAL = os.path.join(BASE_DIR, "diapers_manual.json")
+MEASUREMENTS_MANUAL = os.path.join(BASE_DIR, "measurements_manual.json")
+VITAMINS_MANUAL = os.path.join(BASE_DIR, "vitamins_manual.json")
+STERILIZATIONS_MANUAL = os.path.join(BASE_DIR, "sterilizations_manual.json")
 
 # Global lock for thread-safe concurrent file access
 file_lock = threading.Lock()
@@ -99,11 +100,11 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
             files_to_check = []
             if ev_type == 'feeding':
-                files_to_check = [FEEDINGS_MANUAL, "/home/burek/Documents/Snow/feedings.json"]
+                files_to_check = [FEEDINGS_MANUAL, os.path.join(BASE_DIR, "feedings.json")]
             elif ev_type == 'diaper':
-                files_to_check = [DIAPERS_MANUAL, "/home/burek/Documents/Snow/diapers.json"]
+                files_to_check = [DIAPERS_MANUAL, os.path.join(BASE_DIR, "diapers.json")]
             elif ev_type == 'weight' or ev_type == 'bilirubin':
-                files_to_check = [MEASUREMENTS_MANUAL, "/home/burek/Documents/Snow/measurements.json"]
+                files_to_check = [MEASUREMENTS_MANUAL, os.path.join(BASE_DIR, "measurements.json")]
             elif ev_type == 'vitamin_d':
                 files_to_check = [VITAMINS_MANUAL]
             elif ev_type == 'sterilization':
@@ -204,7 +205,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     timer_entry = {
                         'timestamp': timestamp
                     }
-                    save_manual_json("/home/burek/Documents/Snow/bottle_timer.json", timer_entry)
+                    save_manual_json(os.path.join(BASE_DIR, "bottle_timer.json"), timer_entry)
 
             elif event_type == "diaper":
                 pee = 'pee' in params
@@ -270,7 +271,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 entry = {
                     'timestamp': timestamp
                 }
-                save_manual_json("/home/burek/Documents/Snow/bottle_timer.json", entry)
+                save_manual_json(os.path.join(BASE_DIR, "bottle_timer.json"), entry)
 
             elif event_type == "vitamin_d":
                 desc = "ויטמין די ☀️ (ניתן בהצלחה)"

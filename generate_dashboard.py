@@ -3,14 +3,15 @@ import os
 from datetime import datetime, timedelta
 
 # Define file paths
-feedings_path = "/home/burek/Documents/Snow/feedings.json"
-diapers_path = "/home/burek/Documents/Snow/diapers.json"
-measurements_path = "/home/burek/Documents/Snow/measurements.json"
-feedings_manual_path = "/home/burek/Documents/Snow/feedings_manual.json"
-diapers_manual_path = "/home/burek/Documents/Snow/diapers_manual.json"
-measurements_manual_path = "/home/burek/Documents/Snow/measurements_manual.json"
-bottle_timer_path = "/home/burek/Documents/Snow/bottle_timer.json"
-output_html_path = "/home/burek/Documents/Snow/baby_status_analysis.html"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+feedings_path = os.path.join(BASE_DIR, "feedings.json")
+diapers_path = os.path.join(BASE_DIR, "diapers.json")
+measurements_path = os.path.join(BASE_DIR, "measurements.json")
+feedings_manual_path = os.path.join(BASE_DIR, "feedings_manual.json")
+diapers_manual_path = os.path.join(BASE_DIR, "diapers_manual.json")
+measurements_manual_path = os.path.join(BASE_DIR, "measurements_manual.json")
+bottle_timer_path = os.path.join(BASE_DIR, "bottle_timer.json")
+output_html_path = os.path.join(BASE_DIR, "baby_status_analysis.html")
 
 def load_json(path):
     if os.path.exists(path):
@@ -25,8 +26,8 @@ def run_analysis():
     feedings = load_json(feedings_path) + load_json(feedings_manual_path)
     diapers = load_json(diapers_path) + load_json(diapers_manual_path)
     measurements = load_json(measurements_path) + load_json(measurements_manual_path)
-    vitamins = load_json("/home/burek/Documents/Snow/vitamins_manual.json")
-    sterilizations = load_json("/home/burek/Documents/Snow/sterilizations_manual.json")
+    vitamins = load_json(os.path.join(BASE_DIR, "vitamins_manual.json"))
+    sterilizations = load_json(os.path.join(BASE_DIR, "sterilizations_manual.json"))
     
     # Load bottle timer (dict, not list)
     bottle_timer = {}
