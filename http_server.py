@@ -388,7 +388,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
             </div>
 
             <!-- Single Form -->
-            <form action="/add" method="POST" onsubmit="saveSenderCookie()" class="space-y-3">
+            <form action="/add" method="POST" onsubmit="saveSenderCookie(); saveFeedTypeCookie();" class="space-y-3">
                 <!-- Hidden Field to pass active event_type -->
                 <input type="hidden" name="event_type" id="event_type" value="feeding">
 
@@ -419,7 +419,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                             <label class="block text-base font-black text-slate-700 mb-0.5" for="feed_type">סוג האכלה</label>
-                            <select name="feed_type" id="feed_type" onchange="toggleFeedingFields()" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                            <select name="feed_type" id="feed_type" onchange="toggleFeedingFields(); saveFeedTypeCookie();" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                                 <option value="breast_milk">חלב אם שאוב 🥛</option>
                                 <option value="formula">תמ"ל (נוטרילון/סימילאק מפורק) 🍼</option>
                                 <option value="colostrum">קולוסטרום 🌟</option>
@@ -654,6 +654,29 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
             }}
         }}
 
+        function saveFeedTypeCookie() {{
+            const feedType = document.getElementById('feed_type').value;
+            document.cookie = "feed_type=" + encodeURIComponent(feedType) + ";max-age=31536000;path=/";
+        }}
+
+        // Load feed type from cookie on page load
+        function loadFeedTypeCookie() {{
+            const name = "feed_type=";
+            const decodedCookie = decodeURIComponent(document.cookie);
+            const ca = decodedCookie.split(';');
+            let savedType = "";
+            for (let i = 0; i < ca.length; i++) {{
+                let c = ca[i].trim();
+                if (c.indexOf(name) == 0) {{
+                    savedType = c.substring(name.length, c.length);
+                    break;
+                }}
+            }}
+            if (savedType) {{
+                document.getElementById('feed_type').value = savedType;
+            }}
+        }}
+
         function setAmount(val) {{
             const input = document.getElementById('amount_ml');
             input.value = val;
@@ -680,6 +703,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
         // Run on load
         loadSenderCookie();
+        loadFeedTypeCookie();
         toggleFeedingFields();
     </script>
 </body>
