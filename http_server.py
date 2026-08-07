@@ -714,11 +714,13 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     pass
 
-def run_server():
+def run_server(port=None):
+    if port is None:
+        port = PORT
     # Make sure standard socket server allows address reuse to avoid port binding errors on restarts
     ThreadingHTTPServer.allow_reuse_address = True
-    with ThreadingHTTPServer(("", PORT), BabyStatusHandler) as httpd:
-        print(f"HTTP Server running at http://localhost:{PORT}")
+    with ThreadingHTTPServer(("", port), BabyStatusHandler) as httpd:
+        print(f"HTTP Server running at http://localhost:{port}")
         print("Ready for parents to view dashboard at '/' and add measurements at '/add'")
         try:
             httpd.serve_forever()
@@ -726,4 +728,19 @@ def run_server():
             print("\nShutting down server...")
 
 if __name__ == "__main__":
-    run_server()
+    import argparse
+    
+    # Check for PORT environment variable as a fallback before command-line argument
+    env_port = os.environ.get("PORT")
+    default_port = int(env_port) if env_port else PORT
+    
+    parser = argparse.ArgumentParser(description="Run the Baby Snow Tracker HTTP server.")
+    parser.add_argument(
+        "-p", "--port",
+        type=int,
+        default=default_port,
+        help=f"Port to run the server on (default: {default_port})"
+    )
+    args = parser.parse_args()
+    
+    run_server(args.port)

@@ -79,12 +79,20 @@ The tracking dashboard is completely optimized for a mobile-first experience so 
 ## 🚀 Setup & Execution
 
 ### 1. Run the Python Server
-Ensure Python 3 is installed. In the root directory, start the server:
+Ensure Python 3 is installed. In the root directory, start the server on the default port (8000):
 ```bash
 python3 http_server.py
 ```
-* **Dashboard URL**: [http://localhost:8000/](http://localhost:8000/)
-* **Manual Logger URL**: [http://localhost:8000/add](http://localhost:8000/add)
+
+To run the server on a different port (e.g., for testing), use the `-p` or `--port` option, or set the `PORT` environment variable:
+```bash
+python3 http_server.py --port 8080
+# OR
+PORT=8080 python3 http_server.py
+```
+
+* **Dashboard URL**: [http://localhost:8000/](http://localhost:8000/) (or your configured port)
+* **Manual Logger URL**: [http://localhost:8000/add](http://localhost:8000/add) (or your configured port)
 
 The server will automatically regenerate the `baby_status_analysis.html` report on every reload, ensuring real-time manual logs are instantly visible on the charts.
 
