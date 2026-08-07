@@ -9,12 +9,15 @@ import generate_dashboard
 
 PORT = 8000
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+os.makedirs(DATA_DIR, exist_ok=True)
+
 HTML_FILE_PATH = os.path.join(BASE_DIR, "baby_status_analysis.html")
-FEEDINGS_MANUAL = os.path.join(BASE_DIR, "feedings_manual.json")
-DIAPERS_MANUAL = os.path.join(BASE_DIR, "diapers_manual.json")
-MEASUREMENTS_MANUAL = os.path.join(BASE_DIR, "measurements_manual.json")
-VITAMINS_MANUAL = os.path.join(BASE_DIR, "vitamins_manual.json")
-STERILIZATIONS_MANUAL = os.path.join(BASE_DIR, "sterilizations_manual.json")
+FEEDINGS_MANUAL = os.path.join(DATA_DIR, "feedings_manual.json")
+DIAPERS_MANUAL = os.path.join(DATA_DIR, "diapers_manual.json")
+MEASUREMENTS_MANUAL = os.path.join(DATA_DIR, "measurements_manual.json")
+VITAMINS_MANUAL = os.path.join(DATA_DIR, "vitamins_manual.json")
+STERILIZATIONS_MANUAL = os.path.join(DATA_DIR, "sterilizations_manual.json")
 
 # Global lock for thread-safe concurrent file access
 file_lock = threading.Lock()
@@ -100,11 +103,11 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
             files_to_check = []
             if ev_type == 'feeding':
-                files_to_check = [FEEDINGS_MANUAL, os.path.join(BASE_DIR, "feedings.json")]
+                files_to_check = [FEEDINGS_MANUAL, os.path.join(DATA_DIR, "feedings.json")]
             elif ev_type == 'diaper':
-                files_to_check = [DIAPERS_MANUAL, os.path.join(BASE_DIR, "diapers.json")]
+                files_to_check = [DIAPERS_MANUAL, os.path.join(DATA_DIR, "diapers.json")]
             elif ev_type == 'weight' or ev_type == 'bilirubin':
-                files_to_check = [MEASUREMENTS_MANUAL, os.path.join(BASE_DIR, "measurements.json")]
+                files_to_check = [MEASUREMENTS_MANUAL, os.path.join(DATA_DIR, "measurements.json")]
             elif ev_type == 'vitamin_d':
                 files_to_check = [VITAMINS_MANUAL]
             elif ev_type == 'sterilization':
@@ -205,7 +208,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     timer_entry = {
                         'timestamp': timestamp
                     }
-                    save_manual_json(os.path.join(BASE_DIR, "bottle_timer.json"), timer_entry)
+                    save_manual_json(os.path.join(DATA_DIR, "bottle_timer.json"), timer_entry)
 
             elif event_type == "diaper":
                 pee = 'pee' in params
@@ -271,7 +274,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 entry = {
                     'timestamp': timestamp
                 }
-                save_manual_json(os.path.join(BASE_DIR, "bottle_timer.json"), entry)
+                save_manual_json(os.path.join(DATA_DIR, "bottle_timer.json"), entry)
 
             elif event_type == "vitamin_d":
                 desc = "ויטמין די ☀️ (ניתן בהצלחה)"
