@@ -20,6 +20,7 @@ class AppState:
         self.measurements_manual = os.path.join(self.data_dir, "measurements_manual.json")
         self.vitamins_manual = os.path.join(self.data_dir, "vitamins_manual.json")
         self.sterilizations_manual = os.path.join(self.data_dir, "sterilizations_manual.json")
+        self.pumpings_manual = os.path.join(self.data_dir, "pumpings_manual.json")
         self.bottle_timer_file = os.path.join(self.data_dir, "bottle_timer.json")
         
         # Thread-safe lock for concurrent file access
@@ -107,6 +108,8 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
             files_to_check = []
             if ev_type == 'feeding':
                 files_to_check = [self.server.app_state.feedings_manual, os.path.join(self.server.app_state.data_dir, "feedings.json")]
+            elif ev_type == 'pumping':
+                files_to_check = [self.server.app_state.pumpings_manual]
             elif ev_type == 'diaper':
                 files_to_check = [self.server.app_state.diapers_manual, os.path.join(self.server.app_state.data_dir, "diapers.json")]
             elif ev_type == 'weight' or ev_type == 'bilirubin':
@@ -303,6 +306,30 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 }
                 self.server.app_state.append_to_manual_json(self.server.app_state.sterilizations_manual, entry)
 
+            elif event_type == "pumping":
+                pumping_breast = params.get('pumping_breast', ['both'])[0]
+                amount_ml = params.get('pumping_amount_ml', [''])[0]
+                amount_ml = int(amount_ml) if amount_ml else 0
+                
+                breast_hebrew = {
+                    'both': 'שני הצדדים 🤱',
+                    'left': 'צד שמאל 👈',
+                    'right': 'צד ימין 👉'
+                }.get(pumping_breast, 'שני הצדדים')
+                
+                desc = f"שאיבה: {amount_ml} מ\"ל ({breast_hebrew})"
+                entry = {
+                    'type': 'pumping',
+                    'timestamp': timestamp,
+                    'date': date_val,
+                    'time': time_val,
+                    'pumping_breast': pumping_breast,
+                    'amount_ml': amount_ml,
+                    'sender': sender,
+                    'text': desc
+                }
+                self.server.app_state.append_to_manual_json(self.server.app_state.pumpings_manual, entry)
+
             # Instantly regenerate dashboard so they see the change immediately
             try:
                 with self.server.app_state.file_lock:
@@ -370,21 +397,24 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         <div class="bg-white rounded-xl p-3 shadow-xl border border-slate-100">
             
             <!-- Type Tabs Selector -->
-            <div class="grid grid-cols-4 sm:grid-cols-7 gap-1 mb-2 bg-slate-100 p-0.5 rounded-xl">
+            <div class="grid grid-cols-4 sm:grid-cols-8 gap-1 mb-2 bg-slate-100 p-0.5 rounded-xl">
                 <button type="button" onclick="switchTab('feeding')" id="tab-feeding" class="tab-btn active py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍼</span> האכלה
                 </button>
                 <button type="button" onclick="switchTab('diaper')" id="tab-diaper" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🍑</span> חיתול
                 </button>
+                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>⏳</span> בקבוק חדש
+                </button>
                 <button type="button" onclick="switchTab('vitamin_d')" id="tab-vitamin_d" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>💊</span> ויטמין די
                 </button>
+                <button type="button" onclick="switchTab('pumping')" id="tab-pumping" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
+                    <span>🤱</span> שאיבה
+                </button>
                 <button type="button" onclick="switchTab('sterilization')" id="tab-sterilization" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>🧼</span> סטריליזציה
-                </button>
-                <button type="button" onclick="switchTab('new_bottle')" id="tab-new_bottle" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
-                    <span>⏳</span> בקבוק חדש
                 </button>
                 <button type="button" onclick="switchTab('weight')" id="tab-weight" class="tab-btn py-1.5 rounded-lg text-xs sm:text-sm font-black text-slate-600 transition flex flex-col items-center gap-1">
                     <span>⚖️</span> משקל
@@ -469,6 +499,34 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                                 <span class="text-sm text-slate-600 block mt-0.5">יתחיל ספירה לאחור של שעה אחת לבקבוק זה בלוח הבקרה</span>
                             </div>
                         </label>
+                    </div>
+                </div>
+
+                <!-- 2b. Pumping Specific Section -->
+                <div id="section-pumping" class="form-section hidden space-y-2.5">
+                    <h3 class="text-lg font-black text-pink-600 border-b border-pink-50 pb-0.5">🤱 פרטי שאיבה</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-base font-black text-slate-700 mb-0.5" for="pumping_breast">צד שואב</label>
+                            <select name="pumping_breast" id="pumping_breast" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                                <option value="both">שני הצדדים (Both) 🤱</option>
+                                <option value="left">צד שמאל (Left) 👈</option>
+                                <option value="right">צד ימין (Right) 👉</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-base font-black text-slate-700 mb-0.5" for="pumping_amount_ml">כמות שאיבה (מ"ל / cc)</label>
+                            <input type="number" name="pumping_amount_ml" id="pumping_amount_ml" placeholder="לדוגמה: 60" min="1" max="300" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                            
+                            <!-- Quick Qty Buttons for Pumping -->
+                            <div class="mt-1 grid grid-cols-5 gap-1">
+                                <button type="button" onclick="setPumpingAmount(20)" class="pumping-qty-btn py-1 rounded-md bg-slate-100 hover:bg-pink-100 text-slate-850 hover:text-pink-900 text-sm font-black transition">20</button>
+                                <button type="button" onclick="setPumpingAmount(40)" class="pumping-qty-btn py-1 rounded-md bg-slate-100 hover:bg-pink-100 text-slate-850 hover:text-pink-900 text-sm font-black transition">40</button>
+                                <button type="button" onclick="setPumpingAmount(60)" class="pumping-qty-btn py-1 rounded-md bg-slate-100 hover:bg-pink-100 text-slate-850 hover:text-pink-900 text-sm font-black transition">60</button>
+                                <button type="button" onclick="setPumpingAmount(80)" class="pumping-qty-btn py-1 rounded-md bg-slate-100 hover:bg-pink-100 text-slate-850 hover:text-pink-900 text-sm font-black transition">80</button>
+                                <button type="button" onclick="setPumpingAmount(100)" class="pumping-qty-btn py-1 rounded-md bg-slate-100 hover:bg-pink-100 text-slate-850 hover:text-pink-900 text-sm font-black transition">100</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -581,16 +639,25 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
             // Toggle specific requirements
             if (tabName === 'feeding') {{
                 toggleFeedingFields();
+                document.getElementById('pumping_amount_ml').required = false;
+            }} else if (tabName === 'pumping') {{
+                document.getElementById('pumping_amount_ml').required = true;
+                document.getElementById('weight_g').required = false;
+                document.getElementById('bilirubin_val').required = false;
+                document.getElementById('amount_ml').required = false;
             }} else if (tabName === 'weight') {{
                 document.getElementById('weight_g').required = true;
+                document.getElementById('pumping_amount_ml').required = false;
                 document.getElementById('bilirubin_val').required = false;
                 document.getElementById('amount_ml').required = false;
             }} else if (tabName === 'bilirubin') {{
                 document.getElementById('weight_g').required = false;
+                document.getElementById('pumping_amount_ml').required = false;
                 document.getElementById('bilirubin_val').required = true;
                 document.getElementById('amount_ml').required = false;
             }} else {{
                 document.getElementById('weight_g').required = false;
+                document.getElementById('pumping_amount_ml').required = false;
                 document.getElementById('bilirubin_val').required = false;
                 document.getElementById('amount_ml').required = false;
             }}
@@ -708,6 +775,30 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         document.getElementById('amount_ml').addEventListener('input', function() {{
             const val = parseInt(this.value);
             updateAmountBtnHighlights(val);
+        }});
+
+        function setPumpingAmount(val) {{
+            const input = document.getElementById('pumping_amount_ml');
+            input.value = val;
+            updatePumpingAmountBtnHighlights(val);
+        }}
+
+        function updatePumpingAmountBtnHighlights(currentVal) {{
+            document.querySelectorAll('.pumping-qty-btn').forEach(btn => {{
+                if (parseInt(btn.textContent) === currentVal) {{
+                    btn.classList.add('bg-pink-500', 'text-white');
+                    btn.classList.remove('bg-slate-100', 'text-slate-700');
+                }} else {{
+                    btn.classList.add('bg-slate-100', 'text-slate-700');
+                    btn.classList.remove('bg-pink-500', 'text-white');
+                }}
+            }});
+        }}
+
+        // Listen to manual input changes to sync highlights for pumping
+        document.getElementById('pumping_amount_ml').addEventListener('input', function() {{
+            const val = parseInt(this.value);
+            updatePumpingAmountBtnHighlights(val);
         }});
 
         // Run on load

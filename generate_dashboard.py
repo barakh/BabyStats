@@ -15,6 +15,7 @@ class DashboardConfig:
         self.measurements_manual_path = os.path.join(self.data_dir, "measurements_manual.json")
         self.vitamins_manual_path = os.path.join(self.data_dir, "vitamins_manual.json")
         self.sterilizations_manual_path = os.path.join(self.data_dir, "sterilizations_manual.json")
+        self.pumpings_manual_path = os.path.join(self.data_dir, "pumpings_manual.json")
         self.bottle_timer_path = os.path.join(self.data_dir, "bottle_timer.json")
         self.output_html_path = os.path.join(self.base_dir, "baby_status_analysis.html")
 
@@ -42,6 +43,7 @@ def run_analysis(app_state=None):
         measurements_manual_path = getattr(app_state, 'measurements_manual_path', getattr(app_state, 'measurements_manual', os.path.join(data_dir, "measurements_manual.json")))
         vitamins_manual_path = getattr(app_state, 'vitamins_manual_path', getattr(app_state, 'vitamins_manual', os.path.join(data_dir, "vitamins_manual.json")))
         sterilizations_manual_path = getattr(app_state, 'sterilizations_manual_path', getattr(app_state, 'sterilizations_manual', os.path.join(data_dir, "sterilizations_manual.json")))
+        pumpings_manual_path = getattr(app_state, 'pumpings_manual_path', getattr(app_state, 'pumpings_manual', os.path.join(data_dir, "pumpings_manual.json")))
         bottle_timer_path = getattr(app_state, 'bottle_timer_path', getattr(app_state, 'bottle_timer_file', os.path.join(data_dir, "bottle_timer.json")))
         output_html_path = getattr(app_state, 'output_html_path', getattr(app_state, 'html_file_path', os.path.join(base_dir, "baby_status_analysis.html")))
     else:
@@ -54,6 +56,7 @@ def run_analysis(app_state=None):
         measurements_manual_path = config.measurements_manual_path
         vitamins_manual_path = config.vitamins_manual_path
         sterilizations_manual_path = config.sterilizations_manual_path
+        pumpings_manual_path = config.pumpings_manual_path
         bottle_timer_path = config.bottle_timer_path
         output_html_path = config.output_html_path
 
@@ -62,6 +65,7 @@ def run_analysis(app_state=None):
     measurements = load_json(measurements_path) + load_json(measurements_manual_path)
     vitamins = load_json(vitamins_manual_path)
     sterilizations = load_json(sterilizations_manual_path)
+    pumpings = load_json(pumpings_manual_path)
     
     # Load bottle timer (dict, not list)
     bottle_timer = {}
@@ -78,9 +82,10 @@ def run_analysis(app_state=None):
     measurements.sort(key=lambda x: x['timestamp'])
     vitamins.sort(key=lambda x: x['timestamp'])
     sterilizations.sort(key=lambda x: x['timestamp'])
+    pumpings.sort(key=lambda x: x['timestamp'])
     
     # Construct all_events dynamically by merging and sorting
-    all_events = feedings + diapers + measurements + vitamins + sterilizations
+    all_events = feedings + diapers + measurements + vitamins + sterilizations + pumpings
     all_events.sort(key=lambda x: x['timestamp'])
 
     # 1. Define date range dynamically based on all events
@@ -109,6 +114,7 @@ def run_analysis(app_state=None):
         'breastfeeding_count': 0,
         'pee_count': 0,
         'poop_count': 0,
+        'pumping_ml': 0,
         'weight': None,
         'bilirubin': None
     } for d in dates}
@@ -136,6 +142,13 @@ def run_analysis(app_state=None):
                 daily_data[d]['total_ml'] += amt if amt else 0
             elif t == 'breastfeeding':
                 daily_data[d]['breastfeeding_count'] += 1
+
+    # Populate pumpings
+    for p in pumpings:
+        d = p['date']
+        if d in daily_data:
+            amt = p['amount_ml']
+            daily_data[d]['pumping_ml'] += amt if amt else 0
 
     # Populate diapers
     for dp in diapers:
@@ -304,6 +317,11 @@ def run_analysis(app_state=None):
                 parent_stats[parent_key]['measurements'] += 1
 
     # 5. General summary insights
+    # 4.5. Breastmilk Pumping Statistics
+    total_pumping_volume = sum(p['amount_ml'] for p in pumpings if p.get('amount_ml') is not None)
+    pumping_count = len(pumpings)
+    avg_pumping_volume = round(total_pumping_volume / pumping_count, 1) if pumping_count > 0 else 0.0
+
     bottle_feeds = [f for f in feedings if f['amount_ml'] is not None]
     breast_feeds = [f for f in feedings if f['feed_type'] == 'breastfeeding']
     
@@ -609,6 +627,24 @@ def run_analysis(app_state=None):
             </div>
         </section>
 
+        <!-- Pumping Chart Row -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <div class="card p-6 lg:col-span-2">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">שאיבות חלב אם (מ"ל)</h3>
+                        <p class="text-xs text-slate-400">כמויות חלב שאוב יומיות למעקב אחר זמינות חלב אם</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="metric-badge bg-pink-100 text-pink-600">סך שאיבות יומי 🤱</span>
+                    </div>
+                </div>
+                <div class="h-[250px]">
+                    <canvas id="pumpingChart"></canvas>
+                </div>
+            </div>
+        </section>
+
         <!-- Insights, Milestones, and Co-Op Status -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <!-- Parenting Co-Op stats (Gamified Barak vs Tamar) -->
@@ -661,7 +697,7 @@ def run_analysis(app_state=None):
             <div class="card p-6">
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="text-lg font-bold text-slate-800">📋 יומן אירועים מלא מסונן</h3>
-                    <button onclick="toggleEventLog()" id="logToggleBtn" class="text-sm text-blue-600 hover:underline">הצג את יומן האירועים (545 אירועים)</button>
+                    <button onclick="toggleEventLog()" id="logToggleBtn" class="text-sm text-blue-600 hover:underline">הצג את יומן האירועים ({len(all_events)} אירועים)</button>
                 </div>
                 <div id="eventLogContainer" class="hidden max-h-[400px] overflow-y-auto space-y-2 text-xs">
                     <!-- Events will be populated by JS -->
@@ -870,6 +906,33 @@ def run_analysis(app_state=None):
             }}
         }});
 
+        // 5b. Pumping Chart
+        const pumpingCtx = document.getElementById('pumpingChart').getContext('2d');
+        new Chart(pumpingCtx, {{
+            type: 'line',
+            data: {{
+                labels: dailyData.map(d => d.date_formatted),
+                datasets: [{{
+                    label: 'סך שאיבה יומית (מ"ל)',
+                    data: dailyData.map(d => d.pumping_ml),
+                    borderColor: '#ec4899',
+                    backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.2,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#ec4899'
+                }}]
+            }},
+            options: {{
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {{
+                    y: {{ min: 0, title: {{ display: true, text: 'מ"ל' }} }}
+                }}
+            }}
+        }});
+
         // Toggle Event log display
         function toggleEventLog() {{
             const container = document.getElementById('eventLogContainer');
@@ -899,6 +962,9 @@ def run_analysis(app_state=None):
                 if (ev.type === 'feeding') {{
                     emoji = "🍼";
                     typeText = `האכלה: ${{ev.amount_ml ? ev.amount_ml + ' מל' : ''}} (${{ev.feed_type}})`;
+                }} else if (ev.type === 'pumping') {{
+                    emoji = "🤱";
+                    typeText = `שאיבה: ${{ev.amount_ml}} מ"ל`;
                 }} else if (ev.type === 'diaper') {{
                     emoji = "🍑";
                     typeText = `חיתול: ${{ev.pee ? '💦' : ''}} ${{ev.poop ? '💩' : ''}}`;
@@ -1014,6 +1080,8 @@ def run_analysis(app_state=None):
                     
                     if (ev.type === 'feeding') {{
                         emoji = "🍼";
+                    }} else if (ev.type === 'pumping') {{
+                        emoji = "🤱";
                     }} else if (ev.type === 'diaper') {{
                         emoji = "🍑";
                     }} else if (ev.type === 'weight') {{
@@ -1164,6 +1232,7 @@ def run_analysis(app_state=None):
             
             let emoji = "📝";
             if (ev.type === 'feeding') emoji = "🍼";
+            else if (ev.type === 'pumping') emoji = "🤱";
             else if (ev.type === 'diaper') emoji = "🍑";
             else if (ev.type === 'weight') emoji = "⚖️";
             else if (ev.type === 'bilirubin') emoji = "☀️";
