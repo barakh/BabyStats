@@ -7,48 +7,51 @@ import threading
 from datetime import datetime
 import generate_dashboard
 
-PORT = 8000
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-os.makedirs(DATA_DIR, exist_ok=True)
+class AppState:
+    def __init__(self, base_dir=None, port=8000):
+        self.port = port
+        self.base_dir = base_dir or os.path.dirname(os.path.abspath(__file__))
+        self.data_dir = os.path.join(self.base_dir, "data")
+        os.makedirs(self.data_dir, exist_ok=True)
+        
+        self.html_file_path = os.path.join(self.base_dir, "baby_status_analysis.html")
+        self.feedings_manual = os.path.join(self.data_dir, "feedings_manual.json")
+        self.diapers_manual = os.path.join(self.data_dir, "diapers_manual.json")
+        self.measurements_manual = os.path.join(self.data_dir, "measurements_manual.json")
+        self.vitamins_manual = os.path.join(self.data_dir, "vitamins_manual.json")
+        self.sterilizations_manual = os.path.join(self.data_dir, "sterilizations_manual.json")
+        self.bottle_timer_file = os.path.join(self.data_dir, "bottle_timer.json")
+        
+        # Thread-safe lock for concurrent file access
+        self.file_lock = threading.Lock()
 
-HTML_FILE_PATH = os.path.join(BASE_DIR, "baby_status_analysis.html")
-FEEDINGS_MANUAL = os.path.join(DATA_DIR, "feedings_manual.json")
-DIAPERS_MANUAL = os.path.join(DATA_DIR, "diapers_manual.json")
-MEASUREMENTS_MANUAL = os.path.join(DATA_DIR, "measurements_manual.json")
-VITAMINS_MANUAL = os.path.join(DATA_DIR, "vitamins_manual.json")
-STERILIZATIONS_MANUAL = os.path.join(DATA_DIR, "sterilizations_manual.json")
+    def load_manual_json(self, path):
+        with self.file_lock:
+            if os.path.exists(path):
+                try:
+                    with open(path, 'r', encoding='utf-8') as f:
+                        return json.load(f)
+                except Exception:
+                    return []
+            return []
 
-# Global lock for thread-safe concurrent file access
-file_lock = threading.Lock()
+    def save_manual_json(self, path, data):
+        with self.file_lock:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
 
-def load_manual_json(path):
-    with file_lock:
-        if os.path.exists(path):
-            try:
-                with open(path, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except Exception:
-                return []
-        return []
-
-def save_manual_json(path, data):
-    with file_lock:
-        with open(path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-
-def append_to_manual_json(path, entry):
-    with file_lock:
-        data = []
-        if os.path.exists(path):
-            try:
-                with open(path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-            except Exception:
-                pass
-        data.append(entry)
-        with open(path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+    def append_to_manual_json(self, path, entry):
+        with self.file_lock:
+            data = []
+            if os.path.exists(path):
+                try:
+                    with open(path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                except Exception:
+                    pass
+            data.append(entry)
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
 
 class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -58,16 +61,16 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         if path == "/" or path == "/index.html" or path == "/status":
             # Force regeneration of dashboard before serving, to ensure it's always up to date
             try:
-                with file_lock:
-                    generate_dashboard.run_analysis()
+                with self.server.app_state.file_lock:
+                    generate_dashboard.run_analysis(self.server.app_state)
             except Exception as e:
                 print(f"Error regenerating dashboard: {e}")
 
-            if os.path.exists(HTML_FILE_PATH):
+            if os.path.exists(self.server.app_state.html_file_path):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
-                with open(HTML_FILE_PATH, 'rb') as f:
+                with open(self.server.app_state.html_file_path, 'rb') as f:
                     self.wfile.write(f.read())
             else:
                 self.send_response(404)
@@ -103,18 +106,18 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
             files_to_check = []
             if ev_type == 'feeding':
-                files_to_check = [FEEDINGS_MANUAL, os.path.join(DATA_DIR, "feedings.json")]
+                files_to_check = [self.server.app_state.feedings_manual, os.path.join(self.server.app_state.data_dir, "feedings.json")]
             elif ev_type == 'diaper':
-                files_to_check = [DIAPERS_MANUAL, os.path.join(DATA_DIR, "diapers.json")]
+                files_to_check = [self.server.app_state.diapers_manual, os.path.join(self.server.app_state.data_dir, "diapers.json")]
             elif ev_type == 'weight' or ev_type == 'bilirubin':
-                files_to_check = [MEASUREMENTS_MANUAL, os.path.join(DATA_DIR, "measurements.json")]
+                files_to_check = [self.server.app_state.measurements_manual, os.path.join(self.server.app_state.data_dir, "measurements.json")]
             elif ev_type == 'vitamin_d':
-                files_to_check = [VITAMINS_MANUAL]
+                files_to_check = [self.server.app_state.vitamins_manual]
             elif ev_type == 'sterilization':
-                files_to_check = [STERILIZATIONS_MANUAL]
+                files_to_check = [self.server.app_state.sterilizations_manual]
 
             deleted_any = False
-            with file_lock:
+            with self.server.app_state.file_lock:
                 for file_path in files_to_check:
                     if os.path.exists(file_path):
                         try:
@@ -138,7 +141,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
             if deleted_any:
                 try:
-                    generate_dashboard.run_analysis()
+                    generate_dashboard.run_analysis(self.server.app_state)
                     print(f"Deleted event and regenerated dashboard: {ev_type} at {timestamp}")
                 except Exception as e:
                     print(f"Error regenerating dashboard on delete: {e}")
@@ -201,14 +204,14 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     'sender': sender,
                     'text': desc
                 }
-                append_to_manual_json(FEEDINGS_MANUAL, entry)
+                self.server.app_state.append_to_manual_json(self.server.app_state.feedings_manual, entry)
 
                 # Check if we should also start a new bottle timer
                 if 'start_bottle_timer' in params:
                     timer_entry = {
                         'timestamp': timestamp
                     }
-                    save_manual_json(os.path.join(DATA_DIR, "bottle_timer.json"), timer_entry)
+                    self.server.app_state.save_manual_json(self.server.app_state.bottle_timer_file, timer_entry)
 
             elif event_type == "diaper":
                 pee = 'pee' in params
@@ -234,7 +237,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     'sender': sender,
                     'text': desc
                 }
-                append_to_manual_json(DIAPERS_MANUAL, entry)
+                self.server.app_state.append_to_manual_json(self.server.app_state.diapers_manual, entry)
 
             elif event_type == "weight":
                 weight_val = params.get('weight_g', [''])[0]
@@ -251,7 +254,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                         'sender': sender,
                         'text': desc
                     }
-                    append_to_manual_json(MEASUREMENTS_MANUAL, entry)
+                    self.server.app_state.append_to_manual_json(self.server.app_state.measurements_manual, entry)
 
             elif event_type == "bilirubin":
                 bili_val = params.get('bilirubin_val', [''])[0]
@@ -267,14 +270,14 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                         'sender': sender,
                         'text': desc
                     }
-                    append_to_manual_json(MEASUREMENTS_MANUAL, entry)
+                    self.server.app_state.append_to_manual_json(self.server.app_state.measurements_manual, entry)
 
             elif event_type == "new_bottle":
                 # Save only the timestamp since a new bottle was introduced
                 entry = {
                     'timestamp': timestamp
                 }
-                save_manual_json(os.path.join(DATA_DIR, "bottle_timer.json"), entry)
+                self.server.app_state.save_manual_json(self.server.app_state.bottle_timer_file, entry)
 
             elif event_type == "vitamin_d":
                 desc = "ויטמין די ☀️ (ניתן בהצלחה)"
@@ -286,7 +289,7 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     'sender': sender,
                     'text': desc
                 }
-                append_to_manual_json(VITAMINS_MANUAL, entry)
+                self.server.app_state.append_to_manual_json(self.server.app_state.vitamins_manual, entry)
 
             elif event_type == "sterilization":
                 desc = "סטריליזציה יומית 🧼 (בוצע בהצלחה)"
@@ -298,12 +301,12 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     'sender': sender,
                     'text': desc
                 }
-                append_to_manual_json(STERILIZATIONS_MANUAL, entry)
+                self.server.app_state.append_to_manual_json(self.server.app_state.sterilizations_manual, entry)
 
             # Instantly regenerate dashboard so they see the change immediately
             try:
-                with file_lock:
-                    generate_dashboard.run_analysis()
+                with self.server.app_state.file_lock:
+                    generate_dashboard.run_analysis(self.server.app_state)
                 print("Dashboard updated successfully after manual entry.")
             except Exception as e:
                 print(f"Error regenerating dashboard: {e}")
@@ -715,15 +718,22 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 """
 
 class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
-    pass
+    def __init__(self, server_address, RequestHandlerClass, app_state):
+        self.app_state = app_state
+        super().__init__(server_address, RequestHandlerClass)
 
 def run_server(port=None):
     if port is None:
-        port = PORT
+        env_port = os.environ.get("PORT")
+        port = int(env_port) if env_port else 8000
+    
+    # Initialize the AppState object on startup!
+    app_state = AppState(port=port)
+    
     # Make sure standard socket server allows address reuse to avoid port binding errors on restarts
     ThreadingHTTPServer.allow_reuse_address = True
-    with ThreadingHTTPServer(("", port), BabyStatusHandler) as httpd:
-        print(f"HTTP Server running at http://localhost:{port}")
+    with ThreadingHTTPServer(("", app_state.port), BabyStatusHandler, app_state) as httpd:
+        print(f"HTTP Server running at http://localhost:{app_state.port}")
         print("Ready for parents to view dashboard at '/' and add measurements at '/add'")
         try:
             httpd.serve_forever()
@@ -735,7 +745,7 @@ if __name__ == "__main__":
     
     # Check for PORT environment variable as a fallback before command-line argument
     env_port = os.environ.get("PORT")
-    default_port = int(env_port) if env_port else PORT
+    default_port = int(env_port) if env_port else 8000
     
     parser = argparse.ArgumentParser(description="Run the Baby Snow Tracker HTTP server.")
     parser.add_argument(

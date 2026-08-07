@@ -3,14 +3,16 @@ import json
 import os
 import re
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-os.makedirs(DATA_DIR, exist_ok=True)
-chat_file_path = os.path.join(BASE_DIR, "WhatsApp Chat with האכלות ויציאות ❄️🐣😊🍑.txt")
-output_feedings_path = os.path.join(DATA_DIR, "feedings.json")
-output_diapers_path = os.path.join(DATA_DIR, "diapers.json")
-output_measurements_path = os.path.join(DATA_DIR, "measurements.json")
-output_all_events_path = os.path.join(DATA_DIR, "all_events.json")
+class ParseChatConfig:
+    def __init__(self, base_dir=None):
+        self.base_dir = base_dir or os.path.dirname(os.path.abspath(__file__))
+        self.data_dir = os.path.join(self.base_dir, "data")
+        os.makedirs(self.data_dir, exist_ok=True)
+        self.chat_file_path = os.path.join(self.base_dir, "WhatsApp Chat with האכלות ויציאות ❄️🐣😊🍑.txt")
+        self.output_feedings_path = os.path.join(self.data_dir, "feedings.json")
+        self.output_diapers_path = os.path.join(self.data_dir, "diapers.json")
+        self.output_measurements_path = os.path.join(self.data_dir, "measurements.json")
+        self.output_all_events_path = os.path.join(self.data_dir, "all_events.json")
 
 HEBREW_NUMBERS = {
     'חמש': 5, 'חמישה': 5, 'עשר': 10, 'עשרה': 10, 'חצי': 30, 'רבע': 15,
@@ -83,12 +85,14 @@ def extract_time_override(text, base_dt):
 def clean_text(text):
     return text.replace('*', '').strip()
 
-def parse_chat_file():
-    if not os.path.exists(chat_file_path):
-        print(f"File not found: {chat_file_path}")
+def parse_chat_file(config=None):
+    if config is None:
+        config = ParseChatConfig()
+    if not os.path.exists(config.chat_file_path):
+        print(f"File not found: {config.chat_file_path}")
         return []
 
-    with open(chat_file_path, 'r', encoding='utf-8') as f:
+    with open(config.chat_file_path, 'r', encoding='utf-8') as f:
         lines = f.readlines()
 
     messages = []
@@ -383,7 +387,8 @@ def extract_events(messages):
     return feedings, diapers, measurements, all_events
 
 if __name__ == "__main__":
-    messages = parse_chat_file()
+    config = ParseChatConfig()
+    messages = parse_chat_file(config)
     print(f"Parsed {len(messages)} raw messages.")
     
     feedings, diapers, measurements, all_events = extract_events(messages)
@@ -395,16 +400,16 @@ if __name__ == "__main__":
     print(f"- Total unique events: {len(all_events)}")
     
     # Save to JSONs
-    with open(output_feedings_path, 'w', encoding='utf-8') as f:
+    with open(config.output_feedings_path, 'w', encoding='utf-8') as f:
         json.dump(feedings, f, ensure_ascii=False, indent=2)
         
-    with open(output_diapers_path, 'w', encoding='utf-8') as f:
+    with open(config.output_diapers_path, 'w', encoding='utf-8') as f:
         json.dump(diapers, f, ensure_ascii=False, indent=2)
         
-    with open(output_measurements_path, 'w', encoding='utf-8') as f:
+    with open(config.output_measurements_path, 'w', encoding='utf-8') as f:
         json.dump(measurements, f, ensure_ascii=False, indent=2)
         
-    with open(output_all_events_path, 'w', encoding='utf-8') as f:
+    with open(config.output_all_events_path, 'w', encoding='utf-8') as f:
         json.dump(all_events, f, ensure_ascii=False, indent=2)
         
     print("Successfully exported JSONs.")

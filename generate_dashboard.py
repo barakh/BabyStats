@@ -2,18 +2,21 @@ from datetime import datetime, timedelta
 import json
 import os
 
-# Define file paths
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-os.makedirs(DATA_DIR, exist_ok=True)
-feedings_path = os.path.join(DATA_DIR, "feedings.json")
-diapers_path = os.path.join(DATA_DIR, "diapers.json")
-measurements_path = os.path.join(DATA_DIR, "measurements.json")
-feedings_manual_path = os.path.join(DATA_DIR, "feedings_manual.json")
-diapers_manual_path = os.path.join(DATA_DIR, "diapers_manual.json")
-measurements_manual_path = os.path.join(DATA_DIR, "measurements_manual.json")
-bottle_timer_path = os.path.join(DATA_DIR, "bottle_timer.json")
-output_html_path = os.path.join(BASE_DIR, "baby_status_analysis.html")
+class DashboardConfig:
+    def __init__(self, base_dir=None):
+        self.base_dir = base_dir or os.path.dirname(os.path.abspath(__file__))
+        self.data_dir = os.path.join(self.base_dir, "data")
+        os.makedirs(self.data_dir, exist_ok=True)
+        self.feedings_path = os.path.join(self.data_dir, "feedings.json")
+        self.diapers_path = os.path.join(self.data_dir, "diapers.json")
+        self.measurements_path = os.path.join(self.data_dir, "measurements.json")
+        self.feedings_manual_path = os.path.join(self.data_dir, "feedings_manual.json")
+        self.diapers_manual_path = os.path.join(self.data_dir, "diapers_manual.json")
+        self.measurements_manual_path = os.path.join(self.data_dir, "measurements_manual.json")
+        self.vitamins_manual_path = os.path.join(self.data_dir, "vitamins_manual.json")
+        self.sterilizations_manual_path = os.path.join(self.data_dir, "sterilizations_manual.json")
+        self.bottle_timer_path = os.path.join(self.data_dir, "bottle_timer.json")
+        self.output_html_path = os.path.join(self.base_dir, "baby_status_analysis.html")
 
 def load_json(path):
     if os.path.exists(path):
@@ -24,12 +27,41 @@ def load_json(path):
                 return []
     return []
 
-def run_analysis():
+def run_analysis(app_state=None):
+    if app_state is not None:
+        # Resolve paths dynamically from the app_state object if they exist, otherwise fall back to defaults
+        base_dir = getattr(app_state, 'base_dir', os.path.dirname(os.path.abspath(__file__)))
+        data_dir = getattr(app_state, 'data_dir', os.path.join(base_dir, "data"))
+        
+        feedings_path = getattr(app_state, 'feedings_path', os.path.join(data_dir, "feedings.json"))
+        diapers_path = getattr(app_state, 'diapers_path', os.path.join(data_dir, "diapers.json"))
+        measurements_path = getattr(app_state, 'measurements_path', os.path.join(data_dir, "measurements.json"))
+        
+        feedings_manual_path = getattr(app_state, 'feedings_manual_path', getattr(app_state, 'feedings_manual', os.path.join(data_dir, "feedings_manual.json")))
+        diapers_manual_path = getattr(app_state, 'diapers_manual_path', getattr(app_state, 'diapers_manual', os.path.join(data_dir, "diapers_manual.json")))
+        measurements_manual_path = getattr(app_state, 'measurements_manual_path', getattr(app_state, 'measurements_manual', os.path.join(data_dir, "measurements_manual.json")))
+        vitamins_manual_path = getattr(app_state, 'vitamins_manual_path', getattr(app_state, 'vitamins_manual', os.path.join(data_dir, "vitamins_manual.json")))
+        sterilizations_manual_path = getattr(app_state, 'sterilizations_manual_path', getattr(app_state, 'sterilizations_manual', os.path.join(data_dir, "sterilizations_manual.json")))
+        bottle_timer_path = getattr(app_state, 'bottle_timer_path', getattr(app_state, 'bottle_timer_file', os.path.join(data_dir, "bottle_timer.json")))
+        output_html_path = getattr(app_state, 'output_html_path', getattr(app_state, 'html_file_path', os.path.join(base_dir, "baby_status_analysis.html")))
+    else:
+        config = DashboardConfig()
+        feedings_path = config.feedings_path
+        diapers_path = config.diapers_path
+        measurements_path = config.measurements_path
+        feedings_manual_path = config.feedings_manual_path
+        diapers_manual_path = config.diapers_manual_path
+        measurements_manual_path = config.measurements_manual_path
+        vitamins_manual_path = config.vitamins_manual_path
+        sterilizations_manual_path = config.sterilizations_manual_path
+        bottle_timer_path = config.bottle_timer_path
+        output_html_path = config.output_html_path
+
     feedings = load_json(feedings_path) + load_json(feedings_manual_path)
     diapers = load_json(diapers_path) + load_json(diapers_manual_path)
     measurements = load_json(measurements_path) + load_json(measurements_manual_path)
-    vitamins = load_json(os.path.join(DATA_DIR, "vitamins_manual.json"))
-    sterilizations = load_json(os.path.join(DATA_DIR, "sterilizations_manual.json"))
+    vitamins = load_json(vitamins_manual_path)
+    sterilizations = load_json(sterilizations_manual_path)
     
     # Load bottle timer (dict, not list)
     bottle_timer = {}
