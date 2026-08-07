@@ -401,13 +401,15 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
                 <!-- 1. Metadata Fields (Common for all) -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2 bg-slate-50 rounded-xl border border-slate-100">
-                    <div>
-                        <label class="block text-base font-black text-slate-700 mb-0.5" for="date">תאריך</label>
-                        <input type="date" name="date" id="date" value="{curr_date}" required class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-base font-black text-slate-700 mb-0.5" for="time">שעה</label>
-                        <input type="time" name="time" id="time" value="{curr_time}" required class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                    <div class="grid grid-cols-2 gap-2 col-span-1 sm:col-span-2">
+                        <div>
+                            <label class="block text-base font-black text-slate-700 mb-0.5" for="date">תאריך</label>
+                            <input type="date" name="date" id="date" value="{curr_date}" required class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-base font-black text-slate-700 mb-0.5" for="time">שעה</label>
+                            <input type="time" name="time" id="time" value="{curr_time}" required class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                        </div>
                     </div>
                     <div>
                         <label class="block text-base font-black text-slate-700 mb-0.5" for="sender">הורה מדווח</label>
