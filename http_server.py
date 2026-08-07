@@ -8,10 +8,10 @@ from datetime import datetime
 import generate_dashboard
 
 class AppState:
-    def __init__(self, base_dir=None, port=8000):
+    def __init__(self, base_dir=None, port=8000, data_dir=None):
         self.port = port
         self.base_dir = base_dir or os.path.dirname(os.path.abspath(__file__))
-        self.data_dir = os.path.join(self.base_dir, "data")
+        self.data_dir = data_dir or os.path.join(self.base_dir, "data")
         os.makedirs(self.data_dir, exist_ok=True)
         
         self.html_file_path = os.path.join(self.base_dir, "baby_status_analysis.html")
@@ -722,13 +722,15 @@ class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
         self.app_state = app_state
         super().__init__(server_address, RequestHandlerClass)
 
-def run_server(port=None):
+def run_server(port=None, data_dir=None):
     if port is None:
         env_port = os.environ.get("PORT")
         port = int(env_port) if env_port else 8000
+    if data_dir is None:
+        data_dir = os.environ.get("DATA_DIR")
     
     # Initialize the AppState object on startup!
-    app_state = AppState(port=port)
+    app_state = AppState(port=port, data_dir=data_dir)
     
     # Make sure standard socket server allows address reuse to avoid port binding errors on restarts
     ThreadingHTTPServer.allow_reuse_address = True
@@ -746,6 +748,7 @@ if __name__ == "__main__":
     # Check for PORT environment variable as a fallback before command-line argument
     env_port = os.environ.get("PORT")
     default_port = int(env_port) if env_port else 8000
+    env_data_dir = os.environ.get("DATA_DIR")
     
     parser = argparse.ArgumentParser(description="Run the Baby Snow Tracker HTTP server.")
     parser.add_argument(
@@ -754,6 +757,12 @@ if __name__ == "__main__":
         default=default_port,
         help=f"Port to run the server on (default: {default_port})"
     )
+    parser.add_argument(
+        "-d", "--data-dir",
+        type=str,
+        default=env_data_dir,
+        help="Alternative path to the data directory (default: read from DATA_DIR env or 'data')"
+    )
     args = parser.parse_args()
     
-    run_server(args.port)
+    run_server(args.port, args.data_dir)

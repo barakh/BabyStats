@@ -3,9 +3,9 @@ import json
 import os
 
 class DashboardConfig:
-    def __init__(self, base_dir=None):
+    def __init__(self, base_dir=None, data_dir=None):
         self.base_dir = base_dir or os.path.dirname(os.path.abspath(__file__))
-        self.data_dir = os.path.join(self.base_dir, "data")
+        self.data_dir = data_dir or os.path.join(self.base_dir, "data")
         os.makedirs(self.data_dir, exist_ok=True)
         self.feedings_path = os.path.join(self.data_dir, "feedings.json")
         self.diapers_path = os.path.join(self.data_dir, "diapers.json")
@@ -322,7 +322,7 @@ def run_analysis(app_state=None):
         end_w = weights_logged[w_dates[-1]]
         weight_gain_str = f"עלייה של {end_w - start_w} גרם (מ-{start_w}g ל-{end_w}g)"
 
-    final_est_weight = daily_data[end_date]['weight_estimate'] if end_date in daily_data else 3015.7
+    final_est_weight = daily_data[end_date]['weight_estimate'] if (end_date in daily_data and daily_data[end_date]['weight_estimate'] is not None) else 3015.7
     
     # Calculate average daily rate from first weight to final estimated weight
     daily_rate = 25.0  # fallback
@@ -339,6 +339,15 @@ def run_analysis(app_state=None):
 
     # Prepare data for Javascript injection
     daily_data_list = [daily_data[d] for d in dates]
+
+    # Parenting Co-Op calculations to avoid ZeroDivisionError
+    total_reports = parent_stats['Tamar']['total'] + parent_stats['Barak']['total']
+    if total_reports > 0:
+        tamar_pct = round(parent_stats['Tamar']['total'] / total_reports * 100, 1)
+        barak_pct = round(parent_stats['Barak']['total'] / total_reports * 100, 1)
+    else:
+        tamar_pct = 50.0
+        barak_pct = 50.0
     
     # Generate interactive HTML dashboard
     html_content = f"""<!DOCTYPE html>
@@ -612,10 +621,10 @@ def run_analysis(app_state=None):
                     <div>
                         <div class="flex justify-between text-sm font-semibold text-slate-700 mb-1">
                             <span class="flex items-center gap-1">🦸‍♀️ תמר (Wonder Woman): <strong>{parent_stats['Tamar']['total']} דיווחים</strong></span>
-                            <span>{round(parent_stats['Tamar']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100, 1)}%</span>
+                            <span>{tamar_pct}%</span>
                         </div>
                         <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-                            <div class="bg-gradient-to-r from-pink-400 to-rose-500 h-full rounded-full" style="width: {parent_stats['Tamar']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100}%"></div>
+                            <div class="bg-gradient-to-r from-pink-400 to-rose-500 h-full rounded-full" style="width: {tamar_pct}%"></div>
                         </div>
                         <div class="flex gap-4 mt-2 text-xs text-slate-500">
                             <span>🍼 האכלות: <strong>{parent_stats['Tamar']['feedings']}</strong></span>
@@ -628,10 +637,10 @@ def run_analysis(app_state=None):
                     <div>
                         <div class="flex justify-between text-sm font-semibold text-slate-700 mb-1">
                             <span class="flex items-center gap-1">⚡️ Barak: <strong>{parent_stats['Barak']['total']} דיווחים</strong></span>
-                            <span>{round(parent_stats['Barak']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100, 1)}%</span>
+                            <span>{barak_pct}%</span>
                         </div>
                         <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-                            <div class="bg-gradient-to-r from-blue-400 to-cyan-500 h-full rounded-full" style="width: {parent_stats['Barak']['total'] / (parent_stats['Tamar']['total'] + parent_stats['Barak']['total']) * 100}%"></div>
+                            <div class="bg-gradient-to-r from-blue-400 to-cyan-500 h-full rounded-full" style="width: {barak_pct}%"></div>
                         </div>
                         <div class="flex gap-4 mt-2 text-xs text-slate-500">
                             <span>🍼 האכלות: <strong>{parent_stats['Barak']['feedings']}</strong></span>
@@ -1226,4 +1235,16 @@ def run_analysis(app_state=None):
     print(f"Successfully generated HTML dashboard at: {output_html_path}")
 
 if __name__ == "__main__":
-    run_analysis()
+    import argparse
+    env_data_dir = os.environ.get("DATA_DIR")
+    parser = argparse.ArgumentParser(description="Generate Baby Snow Tracker HTML dashboard.")
+    parser.add_argument(
+        "-d", "--data-dir",
+        type=str,
+        default=env_data_dir,
+        help="Alternative path to the data directory (default: read from DATA_DIR env or 'data')"
+    )
+    args = parser.parse_args()
+
+    config = DashboardConfig(data_dir=args.data_dir)
+    run_analysis(config)

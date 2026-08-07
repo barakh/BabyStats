@@ -4,9 +4,9 @@ import os
 import re
 
 class ParseChatConfig:
-    def __init__(self, base_dir=None):
+    def __init__(self, base_dir=None, data_dir=None):
         self.base_dir = base_dir or os.path.dirname(os.path.abspath(__file__))
-        self.data_dir = os.path.join(self.base_dir, "data")
+        self.data_dir = data_dir or os.path.join(self.base_dir, "data")
         os.makedirs(self.data_dir, exist_ok=True)
         self.chat_file_path = os.path.join(self.base_dir, "WhatsApp Chat with האכלות ויציאות ❄️🐣😊🍑.txt")
         self.output_feedings_path = os.path.join(self.data_dir, "feedings.json")
@@ -387,7 +387,18 @@ def extract_events(messages):
     return feedings, diapers, measurements, all_events
 
 if __name__ == "__main__":
-    config = ParseChatConfig()
+    import argparse
+    env_data_dir = os.environ.get("DATA_DIR")
+    parser = argparse.ArgumentParser(description="Parse historical WhatsApp logs for Baby Snow Tracker.")
+    parser.add_argument(
+        "-d", "--data-dir",
+        type=str,
+        default=env_data_dir,
+        help="Alternative path to the data directory (default: read from DATA_DIR env or 'data')"
+    )
+    args = parser.parse_args()
+
+    config = ParseChatConfig(data_dir=args.data_dir)
     messages = parse_chat_file(config)
     print(f"Parsed {len(messages)} raw messages.")
     
