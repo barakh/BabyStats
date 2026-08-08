@@ -1,3 +1,10 @@
 *.json
 *.html
 *.pyc
+
+# Generated dashboard artifact (do not track this file itself)
+baby_status_analysis.html
+
+# But keep the hand-authored page templates under version control
+!templates/
+!templates/*.html

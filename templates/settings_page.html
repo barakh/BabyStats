@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הגדרות תצוגה - בייבי סנואו ⚙️</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: #f1f5f9;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg py-3 px-4 rounded-b-xl">
+        <div class="max-w-xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="text-3xl">⚙️</span>
+                <div>
+                    <h1 class="text-2xl font-black">הגדרות תצוגה</h1>
+                    <p class="text-sm text-blue-100">התאם אישית והסתר כל כרטיס בלוח הבקרה</p>
+                </div>
+            </div>
+            <a href="/" class="bg-white/15 text-white hover:bg-white/25 px-3 py-1.5 rounded-lg text-sm font-bold transition flex items-center gap-1 border border-white/10">
+                ↩️ חזרה
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-xl w-full mx-auto px-4 py-6 flex-grow">
+        <div class="bg-white rounded-2xl p-6 shadow-xl border border-slate-100">
+            <h2 class="text-lg font-black text-slate-800 mb-2 border-b border-slate-150 pb-2">📋 הגדרות הסתרת כרטיסים</h2>
+            <form onsubmit="saveDisplayPreferences(event)" class="space-y-6">
+                <p class="text-xs text-slate-500 leading-relaxed mb-4 font-bold text-center">
+                    סמן את הכרטיסים שברצונך **להסתיר** מלוח הבקרה. כרטיסים לא מסומנים יוצגו כרגיל.
+                </p>
+
+                <!-- Category 1: Status & Alerts -->
+                <div>
+                    <h3 class="text-sm font-black text-blue-600 mb-2.5 flex items-center gap-1">⏰ סטטוס, יומן והתרעות מהירות</h3>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-bottleTimerSection" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">⏱️ טיימר בקבוק פעיל</span>
+                                <span class="text-[11px] text-slate-500 block">ספירה לאחור לבקבוק האחרון שהוגש</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-lastHourCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">🕒 סטטיסטיקות שעה אחרונה</span>
+                                <span class="text-[11px] text-slate-500 block">הזנות וחיתולים ב-60 הדקות האחרונות</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-recentEventsCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">📋 10 האירועים האחרונים ביומן</span>
+                                <span class="text-[11px] text-slate-500 block">רשימת 10 הדיווחים האחרונים בראש הדף</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-vitaminDSection" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">☀️ התראת ויטמין די יומי</span>
+                                <span class="text-[11px] text-slate-500 block">התרעה יומית צבעונית למתן ויטמין די</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-sterilizationSection" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">🧼 התראת סטריליזציה יומית</span>
+                                <span class="text-[11px] text-slate-500 block">התרעה יומית לחיטוי בקבוקים וציוד</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Category 2: Summary Cards -->
+                <div>
+                    <h3 class="text-sm font-black text-emerald-600 mb-2.5 flex items-center gap-1">📊 כרטיסי מדדים וסיכומים</h3>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-feedingSummaryCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">🍼 סיכום נפח האכלות מבקבוק</span>
+                                <span class="text-[11px] text-slate-500 block">סך האכלות בליטרים וממוצע לבקבוק</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-diaperSummaryCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">🍑 סיכום החלפות חיתולים</span>
+                                <span class="text-[11px] text-slate-500 block">סך החלפות, כמות פיפי וקקי וממוצע יומטי</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-weightSummaryCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">⚖️ סיכום משקל וגדילה</span>
+                                <span class="text-[11px] text-slate-500 block">משקל נוכחי בפועל, משקל מוערך וקצב עלייה</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-jaundiceSummaryCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">🟡 סיכום סטטוס צהבת (בילירובין)</span>
+                                <span class="text-[11px] text-slate-500 block">רמת בילירובין אחרונה ומצב מעקב צהבת</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-pumpingStatsCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">🤱 סיכום מדדי שאיבות חלב אם</span>
+                                <span class="text-[11px] text-slate-500 block">סך נפח שאיבה, כמות שאיבות וממוצע לסשן</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-coOpCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">🏆 סיכום קואופרטיב ההורים</span>
+                                <span class="text-[11px] text-slate-500 block">חלוקת דיווחים וגיימיפיקציה של תמר וברק</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Category 3: Graphs & Charts -->
+                <div>
+                    <h3 class="text-sm font-black text-violet-600 mb-2.5 flex items-center gap-1">📈 גרפים ואנליטיקות</h3>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-feedingChartCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">📊 גרף התפלגות תזונה יומית (מ"ל)</span>
+                                <span class="text-[11px] text-slate-500 block">עמודות של חלב אם, תמ"ל וקולוסטרום לאורך זמן</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-diapersChartCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">📊 גרף מעקב יציאות וחיתולים</span>
+                                <span class="text-[11px] text-slate-500 block">גרף קווי של כמויות פיפי וקקי יומיות</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-weightChartCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">📊 גרף מעקב עלייה במשקל</span>
+                                <span class="text-[11px] text-slate-500 block">גרף מעקב של משקל התינוק בפועל וההערכה</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-hourlyChartCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">📊 גרף פרופיל האכלה יומי</span>
+                                <span class="text-[11px] text-slate-500 block">ממוצע נפחי האכלה לפי שעות היממה</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-bilirubinChartCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">📊 גרף רמות בילירובין</span>
+                                <span class="text-[11px] text-slate-500 block">מעקב אחר ירידת רמת הצהבת של התינוק</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition shadow-sm">
+                            <input type="checkbox" id="pref-pumpingChartCard" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500">
+                            <div>
+                                <span class="text-sm font-black text-slate-800 block">📊 גרף שאיבות חלב אם + 10 שאיבות אחרונות</span>
+                                <span class="text-[11px] text-slate-500 block">גרף שאיבות יומי ורשימת שאיבות אחרונות מתחתיו</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-black py-2.5 px-4 rounded-lg shadow-lg hover:shadow-xl transition transform active:scale-[0.98] text-lg flex justify-center items-center gap-2 mt-6">
+                    <span>💾</span> שמירת שינויים ועדכון
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-xs text-slate-400">
+        בייבי סנואו ❄️ הגדרות תצוגה מותאמות אישית
+    </footer>
+
+    <!-- Preferences Script -->
+    <script>
+        const cardIds = [
+            'bottleTimerSection',
+            'lastHourCard',
+            'recentEventsCard',
+            'vitaminDSection',
+            'sterilizationSection',
+            'feedingSummaryCard',
+            'diaperSummaryCard',
+            'weightSummaryCard',
+            'jaundiceSummaryCard',
+            'pumpingStatsCard',
+            'coOpCard',
+            'feedingChartCard',
+            'diapersChartCard',
+            'weightChartCard',
+            'hourlyChartCard',
+            'bilirubinChartCard',
+            'pumpingChartCard'
+        ];
+
+        function loadDisplayPreferences() {
+            const cookies = document.cookie.split(';');
+            let hiddenCardsCookie = "";
+            for (let i = 0; i < cookies.length; i++) {
+                let c = cookies[i].trim();
+                if (c.indexOf("hidden_cards=") === 0) {
+                    hiddenCardsCookie = decodeURIComponent(c.substring("hidden_cards=".length));
+                    break;
+                }
+            }
+            
+            if (hiddenCardsCookie) {
+                const hiddenCardIds = hiddenCardsCookie.split(',');
+                hiddenCardIds.forEach(id => {
+                    const checkbox = document.getElementById('pref-' + id);
+                    if (checkbox) {
+                        checkbox.checked = true;
+                    }
+                });
+            }
+        }
+
+        function saveDisplayPreferences(event) {
+            event.preventDefault();
+            const hidden = [];
+            cardIds.forEach(id => {
+                if (document.getElementById('pref-' + id).checked) {
+                    hidden.push(id);
+                }
+            });
+            
+            const hiddenString = hidden.join(',');
+            document.cookie = "hidden_cards=" + encodeURIComponent(hiddenString) + ";max-age=31536000;path=/";
+            
+            // Redirect to home
+            window.location.href = "/";
+        }
+
+        // Load on load
+        loadDisplayPreferences();
+    </script>
+</body>
+</html>
