@@ -472,16 +472,16 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                             
                             <!-- Quick Qty Buttons -->
                             <div class="mt-1 grid grid-cols-5 gap-1">
-                                <button type="button" onclick="setAmount(5)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">5</button>
                                 <button type="button" onclick="setAmount(10)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">10</button>
-                                <button type="button" onclick="setAmount(15)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">15</button>
                                 <button type="button" onclick="setAmount(20)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">20</button>
-                                <button type="button" onclick="setAmount(25)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">25</button>
                                 <button type="button" onclick="setAmount(30)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">30</button>
-                                <button type="button" onclick="setAmount(35)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">35</button>
                                 <button type="button" onclick="setAmount(40)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">40</button>
-                                <button type="button" onclick="setAmount(45)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">45</button>
                                 <button type="button" onclick="setAmount(50)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">50</button>
+                                <button type="button" onclick="setAmount(60)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">60</button>
+                                <button type="button" onclick="setAmount(70)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">70</button>
+                                <button type="button" onclick="setAmount(80)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">80</button>
+                                <button type="button" onclick="setAmount(90)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">90</button>
+                                <button type="button" onclick="setAmount(100)" class="qty-btn py-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-850 hover:text-blue-900 text-sm font-black transition">100</button>
                             </div>
                         </div>
                         <div id="field-duration_min" class="hidden">
