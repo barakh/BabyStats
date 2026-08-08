@@ -974,8 +974,8 @@ def run_analysis(app_state=None):
                     emoji = "🍼";
                     typeText = `האכלה: ${{ev.amount_ml ? ev.amount_ml + ' מל' : ''}} (${{ev.feed_type}})`;
                 }} else if (ev.type === 'pumping') {{
-                    emoji = "🤱";
-                    typeText = `שאיבה: ${{ev.amount_ml}} מ"ל`;
+                    emoji = "🤱" + (ev.start_pumping ? "🕒" : "");
+                    typeText = ev.start_pumping ? "תחילת שאיבה" : `שאיבה: ${{ev.amount_ml}} מ"ל`;
                 }} else if (ev.type === 'diaper') {{
                     emoji = "🍑";
                     typeText = `חיתול: ${{ev.pee ? '💦' : ''}} ${{ev.poop ? '💩' : ''}}`;
@@ -1092,7 +1092,7 @@ def run_analysis(app_state=None):
                     if (ev.type === 'feeding') {{
                         emoji = "🍼";
                     }} else if (ev.type === 'pumping') {{
-                        emoji = "🤱";
+                        emoji = "🤱" + (ev.start_pumping ? "🕒" : "");
                     }} else if (ev.type === 'diaper') {{
                         emoji = "🍑";
                     }} else if (ev.type === 'weight') {{
@@ -1151,7 +1151,7 @@ def run_analysis(app_state=None):
 
                     row.innerHTML = `
                         <div class="flex items-center gap-2 pointer-events-none truncate">
-                            <span class="text-sm">🤱</span>
+                            <span class="text-sm">🤱${{ev.start_pumping ? '🕒' : ''}}</span>
                             <span class="font-extrabold text-slate-800">${{ev.text}}</span>
                         </div>
                         <div class="text-slate-500 font-bold flex items-center gap-2 pointer-events-none">
@@ -1279,7 +1279,7 @@ def run_analysis(app_state=None):
             
             let emoji = "📝";
             if (ev.type === 'feeding') emoji = "🍼";
-            else if (ev.type === 'pumping') emoji = "🤱";
+            else if (ev.type === 'pumping') emoji = "🤱" + (ev.start_pumping ? "🕒" : "");
             else if (ev.type === 'diaper') emoji = "🍑";
             else if (ev.type === 'weight') emoji = "⚖️";
             else if (ev.type === 'bilirubin') emoji = "☀️";

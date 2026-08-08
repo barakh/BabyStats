@@ -308,16 +308,29 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
 
             elif event_type == "pumping":
                 pumping_breast = params.get('pumping_breast', ['both'])[0]
-                amount_ml = params.get('pumping_amount_ml', [''])[0]
-                amount_ml = int(amount_ml) if amount_ml else 0
+                start_pumping = 'start_pumping' in params
+                pumping_comments = params.get('pumping_comments', [''])[0].strip()
+                
+                if start_pumping:
+                    amount_ml = None
+                else:
+                    amount_ml = params.get('pumping_amount_ml', [''])[0]
+                    amount_ml = int(amount_ml) if amount_ml else 0
                 
                 breast_hebrew = {
                     'both': 'שני הצדדים 🤱',
-                    'left': 'צד שמאל 👈',
-                    'right': 'צד ימין 👉'
+                    'left': 'שמאל 👈',
+                    'right': 'ימין 👉'
                 }.get(pumping_breast, 'שני הצדדים')
                 
-                desc = f"שאיבה: {amount_ml} מ\"ל ({breast_hebrew})"
+                if start_pumping:
+                    desc = f"תחילת שאיבה ({breast_hebrew})"
+                else:
+                    desc = f"שאיבה: {amount_ml} מ\"ל ({breast_hebrew})"
+                
+                if pumping_comments:
+                    desc += f" - {pumping_comments}"
+                
                 entry = {
                     'type': 'pumping',
                     'timestamp': timestamp,
@@ -325,6 +338,8 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                     'time': time_val,
                     'pumping_breast': pumping_breast,
                     'amount_ml': amount_ml,
+                    'start_pumping': start_pumping,
+                    'comments': pumping_comments,
                     'sender': sender,
                     'text': desc
                 }
@@ -506,15 +521,23 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 <div id="section-pumping" class="form-section hidden space-y-2.5">
                     <h3 class="text-lg font-black text-pink-600 border-b border-pink-50 pb-0.5">🤱 פרטי שאיבה</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="p-2.5 bg-pink-50/50 border border-pink-100 rounded-xl flex items-center justify-between">
+                            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                <input type="checkbox" name="start_pumping" id="start_pumping" class="w-5 h-5 rounded-md text-pink-500 focus:ring-pink-500">
+                                <div>
+                                    <span class="text-base font-black text-slate-700 block">תחילת שאיבה 🕒</span>
+                                </div>
+                            </label>
+                        </div>
                         <div>
                             <label class="block text-base font-black text-slate-700 mb-0.5" for="pumping_breast">צד שואב</label>
                             <select name="pumping_breast" id="pumping_breast" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                                 <option value="both">שני הצדדים (Both) 🤱</option>
-                                <option value="left">צד שמאל (Left) 👈</option>
-                                <option value="right">צד ימין (Right) 👉</option>
+                                <option value="left">שמאל (Left) 👈</option>
+                                <option value="right">ימין (Right) 👉</option>
                             </select>
                         </div>
-                        <div>
+                        <div id="field-pumping_amount">
                             <label class="block text-base font-black text-slate-700 mb-0.5" for="pumping_amount_ml">כמות שאיבה (מ"ל / cc)</label>
                             <input type="number" name="pumping_amount_ml" id="pumping_amount_ml" placeholder="לדוגמה: 60" min="1" max="300" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
                             
@@ -526,6 +549,14 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                                 <button type="button" onclick="setPumpingAmount(80)" class="pumping-qty-btn py-1 rounded-md bg-slate-100 hover:bg-pink-100 text-slate-850 hover:text-pink-900 text-sm font-black transition">80</button>
                                 <button type="button" onclick="setPumpingAmount(100)" class="pumping-qty-btn py-1 rounded-md bg-slate-100 hover:bg-pink-100 text-slate-850 hover:text-pink-900 text-sm font-black transition">100</button>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Pumping Checkbox and Comments -->
+                    <div class="grid grid-cols-1 gap-2.5 mt-3">
+                        <div>
+                            <label class="block text-base font-black text-slate-700 mb-0.5" for="pumping_comments">הערות שאיבה</label>
+                            <input type="text" name="pumping_comments" id="pumping_comments" placeholder="הערות מיוחדות (למשל: שאיבת בוקר, יצא בקלות...)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-pink-500 font-bold">
                         </div>
                     </div>
                 </div>
@@ -641,7 +672,8 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
                 toggleFeedingFields();
                 document.getElementById('pumping_amount_ml').required = false;
             }} else if (tabName === 'pumping') {{
-                document.getElementById('pumping_amount_ml').required = true;
+                const isStartPumping = document.getElementById('start_pumping').checked;
+                document.getElementById('pumping_amount_ml').required = !isStartPumping;
                 document.getElementById('weight_g').required = false;
                 document.getElementById('bilirubin_val').required = false;
                 document.getElementById('amount_ml').required = false;
@@ -799,6 +831,21 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         document.getElementById('pumping_amount_ml').addEventListener('input', function() {{
             const val = parseInt(this.value);
             updatePumpingAmountBtnHighlights(val);
+        }});
+
+        // Listen to start_pumping changes to toggle amount field visibility and required status
+        document.getElementById('start_pumping').addEventListener('change', function() {{
+            const amountDiv = document.getElementById('field-pumping_amount');
+            if (this.checked) {{
+                amountDiv.classList.add('hidden');
+                document.getElementById('pumping_amount_ml').required = false;
+                document.getElementById('pumping_amount_ml').value = '';
+            }} else {{
+                amountDiv.classList.remove('hidden');
+                if (document.getElementById('event_type').value === 'pumping') {{
+                    document.getElementById('pumping_amount_ml').required = true;
+                }}
+            }}
         }});
 
         // Run on load
