@@ -417,7 +417,7 @@ def run_analysis(app_state=None):
                 <span class="text-5xl animate-bounce">❄️</span>
                 <div>
                     <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">מדדי בייבי סנואו</h1>
-                    <p class="text-blue-100 mt-1 font-light">ניתוח נתונים, גרפים ותובנות מהצ'אט המשפחתי ({start_date_formatted} - {end_date_formatted})</p>
+                    <p class="text-blue-100 mt-1 font-light">ניתוח נתונים, גרפים ותובנות  ({start_date_formatted} - {end_date_formatted})</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -1053,11 +1053,11 @@ def run_analysis(app_state=None):
                 }} else {{
                     // Bottle is expired (more than 1 hour old)
                     section.className = "p-4 rounded-2xl border border-red-200 bg-red-50 text-red-900 shadow-sm flex flex-col justify-between transition duration-500 animate-pulse";
-                    emoji.textContent = "⚠️🚨";
+                    emoji.textContent = "🍼🚨";
                     title.textContent = "הבקבוק פג תוקף!";
                     
                     const minStarted = startTime.toLocaleTimeString('he-IL', {{hour: '2-digit', minute: '2-digit'}});
-                    desc.textContent = `הבקבוק הוגש ב-${{minStarted}} (עברה יותר משעה). יש להשליך את שאריות החלב עקב סכנת חיידקים!`;
+                    desc.textContent = `הבקבוק הוגש ב-${{minStarted}} (עברה יותר משעה).`;
                     
                     countdown.textContent = "00:00";
                     statusLabel.className = "text-xs font-bold mt-0.5 text-red-600";
