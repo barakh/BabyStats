@@ -424,6 +424,9 @@ def run_analysis(app_state=None):
                 <a href="/add" class="bg-white/15 text-white hover:bg-white/25 px-5 py-3 rounded-2xl font-bold shadow-md border border-white/20 transition flex items-center gap-2 text-sm sm:text-base">
                     <span>✍️</span> הוספת מדד חדש
                 </a>
+                <a href="/settings" class="bg-white/15 text-white hover:bg-white/25 p-3 rounded-2xl font-bold shadow-md border border-white/20 transition flex items-center justify-center text-sm sm:text-base" title="הגדרות תצוגה">
+                    <span>⚙️</span>
+                </a>
                 <div class="bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/20 text-center md:text-right hidden sm:block">
                     <div class="text-xs uppercase tracking-wider text-blue-200">סטטוס עדכני</div>
                     <div class="text-xl font-bold mt-0.5">פעיל ומבסוט מהחיים 😎</div>
@@ -473,7 +476,7 @@ def run_analysis(app_state=None):
         </div>
 
         <!-- Last Hour Summary Card -->
-        <div class="card p-2.5 mb-5 bg-white border border-slate-100 shadow-sm flex items-center justify-between">
+        <div id="lastHourCard" class="card p-2.5 mb-5 bg-white border border-slate-100 shadow-sm flex items-center justify-between">
             <div class="text-sm font-black text-slate-650 flex items-center gap-1.5">
                 <span>⏱️</span>
                 <span>בשעה האחרונה:</span>
@@ -486,7 +489,7 @@ def run_analysis(app_state=None):
         </div>
 
         <!-- Recent Events Section (Last 10) -->
-        <div class="card p-3 mb-5 bg-white border border-slate-100 shadow-md">
+        <div id="recentEventsCard" class="card p-3 mb-5 bg-white border border-slate-100 shadow-md">
             <h3 class="text-base font-black text-slate-800 mb-2 flex items-center gap-2">
                 <span>📋</span> 10 האירועים האחרונים ביומן המדדים
             </h3>
@@ -498,7 +501,7 @@ def run_analysis(app_state=None):
         <!-- Quick Summary Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <!-- Feedings card -->
-            <div class="card p-6 border-r-4 border-cyan-500">
+            <div id="feedingSummaryCard" class="card p-6 border-r-4 border-cyan-500">
                 <div class="flex justify-between items-start">
                     <div>
                         <p class="text-sm font-medium text-slate-500">סך האכלות מבקבוק</p>
@@ -516,7 +519,7 @@ def run_analysis(app_state=None):
             </div>
 
             <!-- Diapers card -->
-            <div class="card p-6 border-r-4 border-amber-500">
+            <div id="diaperSummaryCard" class="card p-6 border-r-4 border-amber-500">
                 <div class="flex justify-between items-start">
                     <div>
                         <p class="text-sm font-medium text-slate-500">החלפות חיתולים</p>
@@ -534,7 +537,7 @@ def run_analysis(app_state=None):
             </div>
 
             <!-- Weight Card -->
-            <div class="card p-6 border-r-4 border-emerald-500">
+            <div id="weightSummaryCard" class="card p-6 border-r-4 border-emerald-500">
                 <div class="flex justify-between items-start">
                     <div>
                         <p class="text-sm font-medium text-slate-500">משקל נוכחי ומוערך</p>
@@ -552,7 +555,7 @@ def run_analysis(app_state=None):
             </div>
 
             <!-- Jaundice Status Card -->
-            <div class="card p-6 border-r-4 border-violet-500">
+            <div id="jaundiceSummaryCard" class="card p-6 border-r-4 border-violet-500">
                 <div class="flex justify-between items-start">
                     <div>
                         <p class="text-sm font-medium text-slate-500">סטטוס צהבת (בילירובין)</p>
@@ -573,7 +576,7 @@ def run_analysis(app_state=None):
         <!-- Charts Grid -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
             <!-- Feeding volume bar chart -->
-            <div class="card p-6 lg:col-span-2">
+            <div id="feedingChartCard" class="card p-6 lg:col-span-2">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
                     <div>
                         <h3 class="text-lg font-bold text-slate-800">התפלגות תזונה יומית (מ"ל)</h3>
@@ -591,7 +594,7 @@ def run_analysis(app_state=None):
             </div>
 
             <!-- Diaper changes chart -->
-            <div class="card p-6">
+            <div id="diapersChartCard" class="card p-6">
                 <h3 class="text-lg font-bold text-slate-800 mb-1">מדד יציאות וחיתולים רטובים</h3>
                 <p class="text-xs text-slate-400 mb-6">כמות יומית של פיפי וקקי - אינדיקטור בריאותי קריטי</p>
                 <div class="h-[350px]">
@@ -603,7 +606,7 @@ def run_analysis(app_state=None):
         <!-- Second Row Charts (Weight / Hourly / Bilirubin) -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
             <!-- Weight Trend -->
-            <div class="card p-6">
+            <div id="weightChartCard" class="card p-6">
                 <h3 class="text-lg font-bold text-slate-800 mb-1">גרף עלייה במשקל (גרם)</h3>
                 <p class="text-xs text-slate-400 mb-6">מעקב אחר ההתפתחות הפיזית של התינוק</p>
                 <div class="h-[250px] flex items-center justify-center">
@@ -612,7 +615,7 @@ def run_analysis(app_state=None):
             </div>
 
             <!-- Hourly Feeding Pattern -->
-            <div class="card p-6">
+            <div id="hourlyChartCard" class="card p-6">
                 <h3 class="text-lg font-bold text-slate-800 mb-1">פרופיל האכלה לאורך היממה</h3>
                 <p class="text-xs text-slate-400 mb-6">באילו שעות התינוק אוכל הכי הרבה? (ממוצע מ"ל לפי שעה)</p>
                 <div class="h-[250px] flex items-center justify-center">
@@ -621,7 +624,7 @@ def run_analysis(app_state=None):
             </div>
 
             <!-- Jaundice drop -->
-            <div class="card p-6">
+            <div id="bilirubinChartCard" class="card p-6">
                 <h3 class="text-lg font-bold text-slate-800 mb-1">רמות בילירובין (צהבת יילודים)</h3>
                 <p class="text-xs text-slate-400 mb-6">מעקב אחר ירידת רמת הצהבת עד לשחרור</p>
                 <div class="h-[250px] flex items-center justify-center">
@@ -632,7 +635,7 @@ def run_analysis(app_state=None):
 
         <!-- Pumping Chart Row -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-            <div class="card p-6 lg:col-span-2">
+            <div id="pumpingChartCard" class="card p-6 lg:col-span-2">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
                     <div>
                         <h3 class="text-lg font-bold text-slate-800">שאיבות חלב אם (מ"ל)</h3>
@@ -653,12 +656,34 @@ def run_analysis(app_state=None):
                     </div>
                 </div>
             </div>
+            <!-- Quick stats / Info Card for Pumping -->
+            <div id="pumpingStatsCard" class="card p-6 bg-gradient-to-br from-pink-50 to-pink-100 border border-pink-100">
+                <h3 class="text-lg font-bold text-slate-850 mb-1">🍼 מדדי שאיבות חלב אם</h3>
+                <p class="text-xs text-pink-700 mb-4 font-bold">מעקב אחר הספק ייצור חלב האם</p>
+                <div class="space-y-3 text-sm text-slate-800">
+                    <div class="flex justify-between py-1 border-b border-pink-200/50">
+                        <span>סך הכל שאיבות:</span>
+                        <span class="font-extrabold text-pink-800">{total_pumping_volume} מ"ל</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-pink-200/50">
+                        <span>ממוצע לשאיבה:</span>
+                        <span class="font-extrabold text-pink-800">{avg_pumping_volume:.1f} מ"ל</span>
+                    </div>
+                    <div class="flex justify-between py-1">
+                        <span>מספר שאיבות:</span>
+                        <span class="font-extrabold text-pink-800">{pumping_count} פעמים</span>
+                    </div>
+                </div>
+                <p class="text-xs text-pink-600 leading-relaxed mt-4 font-semibold">
+                    💡 <strong>המלצה:</strong> שאיבה סדירה מעודדת ייצור חלב סדיר ומאפשרת מעקב נוח אחר כמות החלב הזמין להזנה.
+                </p>
+            </div>
         </section>
 
         <!-- Insights, Milestones, and Co-Op Status -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <!-- Parenting Co-Op stats (Gamified Barak vs Tamar) -->
-            <div class="card p-6 bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200">
+            <div id="coOpCard" class="card p-6 bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200">
                 <h3 class="text-lg font-bold text-slate-800 mb-1">🏆 קואופרטיב ההורים - Barak vs Tamar</h3>
                 <p class="text-xs text-slate-500 mb-6">תחרות ידידותית על חלוקת נטל הרישום בצ'אט!</p>
                 
@@ -1306,6 +1331,28 @@ def run_analysis(app_state=None):
             }}, 300);
         }}
 
+        // 9b. Hide cards based on user cookie preferences
+        function applyCardDisplayPreferences() {{
+            const cookies = document.cookie.split(';');
+            let hiddenCardsCookie = "";
+            for (let i = 0; i < cookies.length; i++) {{
+                let c = cookies[i].trim();
+                if (c.indexOf("hidden_cards=") === 0) {{
+                    hiddenCardsCookie = decodeURIComponent(c.substring("hidden_cards=".length));
+                    break;
+                }}
+            }}
+            if (hiddenCardsCookie) {{
+                const hiddenCardIds = hiddenCardsCookie.split(',');
+                hiddenCardIds.forEach(id => {{
+                    const el = document.getElementById(id);
+                    if (el) {{
+                        el.classList.add('hidden');
+                    }}
+                }});
+            }}
+        }}
+
         // Initialize all on page load
         initBottleTimer();
         renderRecentEvents();
@@ -1313,6 +1360,7 @@ def run_analysis(app_state=None):
         checkVitaminD();
         checkSterilization();
         updateLastHourStats();
+        applyCardDisplayPreferences();
         
         // Refresh last hour stats periodically as time passes
         setInterval(updateLastHourStats, 10000);
