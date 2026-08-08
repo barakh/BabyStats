@@ -645,6 +645,13 @@ def run_analysis(app_state=None):
                 <div class="h-[250px]">
                     <canvas id="pumpingChart"></canvas>
                 </div>
+                <!-- Last 10 Pumps Event Log -->
+                <div class="mt-6 pt-6 border-t border-slate-200">
+                    <h4 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">📋 10 השאיבות האחרונות (לחץ למחיקה)</h4>
+                    <div id="recentPumpsList" class="space-y-2 max-h-[300px] overflow-y-auto">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -1043,7 +1050,7 @@ def run_analysis(app_state=None):
                     const mins = Math.floor(timeRemaining / 60000);
                     const secs = Math.floor((timeRemaining % 60000) / 1000);
                     countdown.textContent = `${{mins.toString().padStart(2, '0')}}:${{secs.toString().padStart(2, '0')}}`;
-                    statusLabel.className = "text-xs font-bold mt-0.5 text-blue-500 animate-pulse";
+                    statusLabel.className = "text-xs font-bold mt-0.5 text-blue-500";
                     statusLabel.textContent = "בקבוק בתוקף - ניתן להאכיל";
 
                     // Update progress bar (shrinking)
@@ -1052,7 +1059,7 @@ def run_analysis(app_state=None):
                     pBar.className = "h-full bg-blue-500 rounded-full transition-all duration-1000";
                 }} else {{
                     // Bottle is expired (more than 1 hour old)
-                    section.className = "p-4 rounded-2xl border border-red-200 bg-red-50 text-red-900 shadow-sm flex flex-col justify-between transition duration-500 animate-pulse";
+                    section.className = "p-4 rounded-2xl border border-red-200 bg-red-50 text-red-900 shadow-sm flex flex-col justify-between transition duration-500";
                     emoji.textContent = "🍼🚨";
                     title.textContent = "הבקבוק פג תוקף!";
                     
@@ -1115,6 +1122,48 @@ def run_analysis(app_state=None):
             }}
         }}
 
+        // 7b. Render Last 10 Pumping Events as an ultra-compact list under the graph
+        function renderRecentPumps() {{
+            const listContainer = document.getElementById('recentPumpsList');
+            if (listContainer) {{
+                // Filter and sort pumpings (most recent first)
+                const pumps = allEvents
+                    .filter(ev => ev.type === 'pumping')
+                    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+                    .slice(0, 10);
+
+                if (pumps.length === 0) {{
+                    listContainer.innerHTML = `
+                        <div class="text-center py-4 text-slate-400 font-medium text-xs">
+                            אין עדיין נתוני שאיבה מוקלטים 🍼
+                        </div>
+                    `;
+                    return;
+                }}
+
+                listContainer.innerHTML = '';
+                pumps.forEach(ev => {{
+                    const row = document.createElement('div');
+                    row.className = "flex justify-between items-center py-1.5 px-2.5 bg-slate-50 border border-slate-100 rounded-lg hover:bg-red-50/50 hover:border-red-200 active:scale-[0.99] transition duration-150 cursor-pointer text-xs";
+                    row.onclick = () => {{
+                        showDeleteBanner(ev);
+                    }};
+
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2 pointer-events-none truncate">
+                            <span class="text-sm">🤱</span>
+                            <span class="font-extrabold text-slate-800">${{ev.text}}</span>
+                        </div>
+                        <div class="text-slate-500 font-bold flex items-center gap-2 pointer-events-none">
+                            <span>${{ev.sender}}</span>
+                            <span>${{ev.time}}</span>
+                        </div>
+                    `;
+                    listContainer.appendChild(row);
+                }});
+            }}
+        }}
+
         // 8. Check and display daily Vitamin D drops status (zeroed each day)
         function checkVitaminD() {{
             // Find the last date of the timeline
@@ -1143,7 +1192,7 @@ def run_analysis(app_state=None):
                 `;
             }} else {{
                 // Not done today! Render as a pulsing warning card
-                card.className = "p-3 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-2 transition duration-300 animate-pulse";
+                card.className = "p-3 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-2 transition duration-300";
                 card.innerHTML = `
                     <div class="flex items-center gap-3">
                         <span class="text-2xl">☀️❌</span>
@@ -1185,7 +1234,7 @@ def run_analysis(app_state=None):
                 `;
             }} else {{
                 // Not done today! Render as a pulsing warning card
-                card.className = "p-3 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-2 transition duration-300 animate-pulse";
+                card.className = "p-3 rounded-2xl border border-amber-100 bg-amber-50/50 text-amber-900 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-2 transition duration-300";
                 card.innerHTML = `
                     <div class="flex items-center gap-3">
                         <span class="text-2xl">🧼❌</span>
@@ -1266,6 +1315,7 @@ def run_analysis(app_state=None):
         // Initialize all on page load
         initBottleTimer();
         renderRecentEvents();
+        renderRecentPumps();
         checkVitaminD();
         checkSterilization();
         updateLastHourStats();
