@@ -358,6 +358,9 @@ def run_analysis(app_state=None):
     # Prepare data for Javascript injection
     daily_data_list = [daily_data[d] for d in dates]
 
+    # Optimize page size by only sending the last 150 events to the client
+    recent_events_subset = all_events[-150:] if len(all_events) > 150 else all_events
+
     # Parenting Co-Op calculations to avoid ZeroDivisionError
     total_reports = parent_stats['Tamar']['total'] + parent_stats['Barak']['total']
     if total_reports > 0:
@@ -697,7 +700,7 @@ def run_analysis(app_state=None):
             <div class="card p-6">
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="text-lg font-bold text-slate-800">📋 יומן אירועים מלא מסונן</h3>
-                    <button onclick="toggleEventLog()" id="logToggleBtn" class="text-sm text-blue-600 hover:underline">הצג את יומן האירועים ({len(all_events)} אירועים)</button>
+                    <button onclick="toggleEventLog()" id="logToggleBtn" class="text-sm text-blue-600 hover:underline">הצג את יומן האירועים ({len(all_events)} אירועים, מציג 150 אחרונים)</button>
                 </div>
                 <div id="eventLogContainer" class="hidden max-h-[400px] overflow-y-auto space-y-2 text-xs">
                     <!-- Events will be populated by JS -->
@@ -718,7 +721,8 @@ def run_analysis(app_state=None):
     <!-- Inject data to JavaScript -->
     <script>
         const dailyData = {json.dumps(daily_data_list, ensure_ascii=False)};
-        const allEvents = {json.dumps(all_events, ensure_ascii=False)};
+        const allEvents = {json.dumps(recent_events_subset, ensure_ascii=False)};
+        const totalEventsCount = {len(all_events)};
         const bottleTimer = {json.dumps(bottle_timer, ensure_ascii=False)};
         
         console.log("Loaded Baby Data:", dailyData);
@@ -945,7 +949,7 @@ def run_analysis(app_state=None):
                 }}
             }} else {{
                 container.classList.add('hidden');
-                btn.textContent = `הצג את יומן האירועים (${{allEvents.length}} אירועים)`;
+                btn.textContent = `הצג את יומן האירועים (${{totalEventsCount}} אירועים, מציג 150 אחרונים)`;
             }}
         }}
 
