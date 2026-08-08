@@ -411,7 +411,11 @@ def run_analysis(app_state=None):
 <body class="text-slate-800">
 
     <!-- Header Section -->
-    <header class="bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white shadow-lg py-8 px-6 mb-8 rounded-b-[2rem]">
+    <header class="relative bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white shadow-lg py-8 px-6 mb-8 rounded-b-[2rem]">
+        <!-- Settings button in top right -->
+        <a href="/settings" class="absolute top-4 right-4 bg-white/15 text-white hover:bg-white/25 w-10 h-10 rounded-full font-bold shadow-md border border-white/20 transition flex items-center justify-center text-lg z-10" title="הגדרות תצוגה">
+            <span>⚙️</span>
+        </a>
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-2">
             <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
                 <span class="text-5xl animate-bounce">❄️</span>
@@ -423,9 +427,6 @@ def run_analysis(app_state=None):
             <div class="flex items-center gap-2">
                 <a href="/add" class="bg-white/15 text-white hover:bg-white/25 px-5 py-3 rounded-2xl font-bold shadow-md border border-white/20 transition flex items-center gap-2 text-sm sm:text-base">
                     <span>✍️</span> הוספת מדד חדש
-                </a>
-                <a href="/settings" class="bg-white/15 text-white hover:bg-white/25 p-3 rounded-2xl font-bold shadow-md border border-white/20 transition flex items-center justify-center text-sm sm:text-base" title="הגדרות תצוגה">
-                    <span>⚙️</span>
                 </a>
                 <div class="bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/20 text-center md:text-right hidden sm:block">
                     <div class="text-xs uppercase tracking-wider text-blue-200">סטטוס עדכני</div>
