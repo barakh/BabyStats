@@ -1201,9 +1201,6 @@ def run_analysis(app_state=None):
                             <p class="text-[11px] text-amber-600 font-bold mt-0.5">טרם ניתן היום - נא להעניק את מנת הוויטמין די היומית</p>
                         </div>
                     </div>
-                    <div class="text-center sm:text-right font-black text-sm text-amber-600">
-                        טרם ניתן
-                    </div>
                 `;
             }}
         }}
@@ -1242,9 +1239,6 @@ def run_analysis(app_state=None):
                             <h3 class="text-sm font-black">סטריליזציה יומית</h3>
                             <p class="text-[11px] text-amber-600 font-bold mt-0.5">טרם בוצעה היום - נא לחטא את הבקבוקים והמוצצים</p>
                         </div>
-                    </div>
-                    <div class="text-center sm:text-right font-black text-sm text-amber-600">
-                        טרם בוצע
                     </div>
                 `;
             }}
