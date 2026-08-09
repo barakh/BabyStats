@@ -35,6 +35,28 @@
             padding: 0.25rem 0.5rem;
             border-radius: 9999px;
         }
+        .recent-filter-btn {
+            width: 2.25rem;
+            height: 2.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.125rem;
+            border-radius: 0.75rem;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+        }
+        .recent-filter-btn:hover {
+            background-color: #e2e8f0;
+            transform: translateY(-1px);
+        }
+        .recent-filter-btn.active {
+            background-color: #e0f2fe;
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 1px #0ea5e9;
+        }
     </style>
 </head>
 <body class="text-slate-800">
@@ -121,8 +143,16 @@
         <!-- Recent Events Section (Last 10) -->
         <div id="recentEventsCard" class="card p-3 mb-5 bg-white border border-slate-100 shadow-md">
             <h3 class="text-base font-black text-slate-800 mb-2 flex items-center gap-2">
-                <span>📋</span> 10 האירועים האחרונים ביומן המדדים
+                <span>📋</span> 10 האירועים האחרונים (24 שעות אחרונות)
             </h3>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+                <button type="button" class="recent-filter-btn active" onclick="setRecentFilter('', this)" title="הצג את כל הסוגים">📋</button>
+                <button type="button" class="recent-filter-btn" data-type="feeding" onclick="setRecentFilter('feeding', this)" title="האכלות">🍼</button>
+                <button type="button" class="recent-filter-btn" data-type="pumping" onclick="setRecentFilter('pumping', this)" title="שאיבות">🤱</button>
+                <button type="button" class="recent-filter-btn" data-type="diaper" onclick="setRecentFilter('diaper', this)" title="חיתולים (פיפי וקקי)">🍑</button>
+                <button type="button" class="recent-filter-btn" data-type="vitamin_d" onclick="setRecentFilter('vitamin_d', this)" title="ויטמין D">💊</button>
+                <button type="button" class="recent-filter-btn" data-type="sterilization" onclick="setRecentFilter('sterilization', this)" title="סטריליזציה">🧼</button>
+            </div>
             <div id="recentEventsList" class="space-y-1">
                 <!-- Last 10 events populated dynamically by JS -->
             </div>
@@ -739,14 +769,32 @@
             setInterval(updateTimer, 1000);
         }
 
-        // 7. Render Last 5 Events as an ultra-compact row list (matching bottom event log)
+        // 7. Render Recent Events as an ultra-compact row list (matching bottom event log)
+        let recentEventsFilter = '';
         function renderRecentEvents() {
             const listContainer = document.getElementById('recentEventsList');
             if (listContainer) {
-                const last5 = [...allEvents].reverse().slice(0, 10);
+                const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+                const recent24h = allEvents.filter(ev => {
+                    const t = new Date(ev.timestamp).getTime();
+                    return Number.isFinite(t) && t >= cutoff;
+                });
+                const filtered = recentEventsFilter
+                    ? recent24h.filter(ev => ev.type === recentEventsFilter)
+                    : recent24h;
+                const last10 = [...filtered].reverse().slice(0, 10);
                 listContainer.innerHTML = '';
-                
-                last5.forEach(ev => {
+
+                if (last10.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="text-center py-4 text-slate-400 font-medium text-xs">
+                            אין עדיין אירועים מהסוג הנבחר 😴
+                        </div>
+                    `;
+                    return;
+                }
+
+                last10.forEach(ev => {
                     const emoji = eventEmoji(ev);
                     
                     const row = document.createElement('div');
@@ -768,6 +816,12 @@
                     listContainer.appendChild(row);
                 });
             }
+        }
+
+        function setRecentFilter(type, btn) {
+            recentEventsFilter = type;
+            document.querySelectorAll('.recent-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+            renderRecentEvents();
         }
 
         // 7b. Render Last 10 Pumping Events as an ultra-compact list under the graph
