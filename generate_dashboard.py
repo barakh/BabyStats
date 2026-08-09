@@ -47,14 +47,17 @@ FEED_TOTAL_KEYS = {
 }
 
 
-def load_json(path):
+def load_json(path, default=None):
+    """Load a JSON file, returning `default` (an empty list when omitted) if missing or corrupt."""
+    fallback = default if default is not None else []
     if os.path.exists(path):
-        with open(path, 'r', encoding='utf-8') as f:
-            try:
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
                 return json.load(f)
-            except Exception:
-                return []
-    return []
+        except Exception:
+            print(f"Warning: ignoring corrupt JSON at {path}")
+            return fallback
+    return fallback
 
 
 def _to_datetime(date_str):
@@ -141,13 +144,7 @@ def load_all_data(paths):
     all_events = _sort_by_timestamp(feedings + diapers + measurements + vitamins + sterilizations + pumpings)
 
     # Bottle timer is a single dict (not a list)
-    bottle_timer = {}
-    if os.path.exists(paths.bottle_timer_path):
-        with open(paths.bottle_timer_path, 'r', encoding='utf-8') as f:
-            try:
-                bottle_timer = json.load(f)
-            except Exception:
-                bottle_timer = {}
+    bottle_timer = load_json(paths.bottle_timer_path, {})
 
     return feedings, diapers, measurements, vitamins, sterilizations, pumpings, bottle_timer, all_events
 

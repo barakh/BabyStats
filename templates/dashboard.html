@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Shared JS helpers -->
+    <script src="/static/common.js"></script>
     <!-- Google Fonts: Heebo & Rubik -->
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Rubik:wght@300;400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -385,6 +387,16 @@
         const totalEventsCount = __TOTAL_EVENTS_COUNT__;
         const bottleTimer = __BOTTLE_TIMER_JSON__;
         
+        // Shared event-type emoji lookup (pumping-start variant is handled by eventEmoji)
+        const EVENT_EMOJI = {
+            feeding: '🍼', diaper: '🍑', pumping: '🤱', weight: '⚖️',
+            bilirubin: '☀️', vitamin_d: '💊', sterilization: '🧼'
+        };
+        function eventEmoji(ev) {
+            const base = EVENT_EMOJI[ev.type] || '📝';
+            return base + (ev.type === 'pumping' && ev.start_pumping ? '🕒' : '');
+        }
+        
         console.log("Loaded Baby Data:", dailyData);
 
         // 1. Feeding stacked bar chart
@@ -621,22 +633,17 @@
                 const div = document.createElement('div');
                 div.className = "flex justify-between items-center p-2 bg-slate-50 border border-slate-100 rounded-lg hover:bg-slate-100";
                 
-                let emoji = "📝";
+                const emoji = eventEmoji(ev);
                 let typeText = "אירוע";
                 if (ev.type === 'feeding') {
-                    emoji = "🍼";
                     typeText = `האכלה: ${ev.amount_ml ? ev.amount_ml + ' מל' : ''} (${ev.feed_type})`;
                 } else if (ev.type === 'pumping') {
-                    emoji = "🤱" + (ev.start_pumping ? "🕒" : "");
                     typeText = ev.start_pumping ? "תחילת שאיבה" : `שאיבה: ${ev.amount_ml} מ"ל`;
                 } else if (ev.type === 'diaper') {
-                    emoji = "🍑";
                     typeText = `חיתול: ${ev.pee ? '💦' : ''} ${ev.poop ? '💩' : ''}`;
                 } else if (ev.type === 'weight') {
-                    emoji = "⚖️";
                     typeText = `משקל: ${ev.value} גרם`;
                 } else if (ev.type === 'bilirubin') {
-                    emoji = "☀️";
                     typeText = `בילירובין: ${ev.value} mg/dL`;
                 }
                 
@@ -740,19 +747,7 @@
                 listContainer.innerHTML = '';
                 
                 last5.forEach(ev => {
-                    let emoji = "📝";
-                    
-                    if (ev.type === 'feeding') {
-                        emoji = "🍼";
-                    } else if (ev.type === 'pumping') {
-                        emoji = "🤱" + (ev.start_pumping ? "🕒" : "");
-                    } else if (ev.type === 'diaper') {
-                        emoji = "🍑";
-                    } else if (ev.type === 'weight') {
-                        emoji = "⚖️";
-                    } else if (ev.type === 'bilirubin') {
-                        emoji = "☀️";
-                    }
+                    const emoji = eventEmoji(ev);
                     
                     const row = document.createElement('div');
                     row.className = "flex justify-between items-center py-1.5 px-2.5 bg-slate-50 border border-slate-100 rounded-lg hover:bg-red-50/50 hover:border-red-200 active:scale-[0.99] transition duration-150 cursor-pointer text-xs sm:text-sm";
@@ -930,14 +925,7 @@
             const banner = document.getElementById('deleteConfirmBanner');
             const details = document.getElementById('deleteEventDetails');
             
-            let emoji = "📝";
-            if (ev.type === 'feeding') emoji = "🍼";
-            else if (ev.type === 'pumping') emoji = "🤱" + (ev.start_pumping ? "🕒" : "");
-            else if (ev.type === 'diaper') emoji = "🍑";
-            else if (ev.type === 'weight') emoji = "⚖️";
-            else if (ev.type === 'bilirubin') emoji = "☀️";
-            else if (ev.type === 'vitamin_d') emoji = "💊";
-            else if (ev.type === 'sterilization') emoji = "🧼";
+            const emoji = eventEmoji(ev);
 
             details.textContent = `${emoji} ${ev.text} (${ev.sender} - ${ev.time})`;
             
@@ -961,15 +949,7 @@
 
         // 9b. Hide cards based on user cookie preferences
         function applyCardDisplayPreferences() {
-            const cookies = document.cookie.split(';');
-            let hiddenCardsCookie = "";
-            for (let i = 0; i < cookies.length; i++) {
-                let c = cookies[i].trim();
-                if (c.indexOf("hidden_cards=") === 0) {
-                    hiddenCardsCookie = decodeURIComponent(c.substring("hidden_cards=".length));
-                    break;
-                }
-            }
+            const hiddenCardsCookie = getCookie('hidden_cards');
             if (hiddenCardsCookie) {
                 const hiddenCardIds = hiddenCardsCookie.split(',');
                 hiddenCardIds.forEach(id => {

@@ -6,6 +6,8 @@
     <title>הגדרות תצוגה - בייבי סנואו ⚙️</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Shared JS helpers -->
+    <script src="/static/common.js"></script>
     <style>
         body {
             font-family: 'Heebo', sans-serif;
@@ -216,16 +218,7 @@
         ];
 
         function loadDisplayPreferences() {
-            const cookies = document.cookie.split(';');
-            let hiddenCardsCookie = "";
-            for (let i = 0; i < cookies.length; i++) {
-                let c = cookies[i].trim();
-                if (c.indexOf("hidden_cards=") === 0) {
-                    hiddenCardsCookie = decodeURIComponent(c.substring("hidden_cards=".length));
-                    break;
-                }
-            }
-            
+            const hiddenCardsCookie = getCookie('hidden_cards');
             if (hiddenCardsCookie) {
                 const hiddenCardIds = hiddenCardsCookie.split(',');
                 hiddenCardIds.forEach(id => {

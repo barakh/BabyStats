@@ -29,13 +29,7 @@ class AppState:
 
     def load_manual_json(self, path):
         with self.file_lock:
-            if os.path.exists(path):
-                try:
-                    with open(path, 'r', encoding='utf-8') as f:
-                        return json.load(f)
-                except Exception:
-                    return []
-            return []
+            return generate_dashboard.load_json(path, [])
 
     def save_manual_json(self, path, data):
         with self.file_lock:
@@ -95,6 +89,23 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
             # Serve the Settings Page
             settings_page_html = self.get_settings_page_html()
             self.wfile.write(settings_page_html.encode('utf-8'))
+        elif path.startswith("/static/"):
+            self.serve_static_file(path)
+        else:
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(b"404 Not Found")
+
+    def serve_static_file(self, path):
+        rel_path = path[len("/static/"):]
+        file_path = os.path.join(self.server.app_state.base_dir, "static", rel_path)
+        if os.path.isfile(file_path):
+            content_type = "text/javascript; charset=utf-8" if file_path.endswith(".js") else "application/octet-stream"
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.end_headers()
+            with open(file_path, 'rb') as f:
+                self.wfile.write(f.read())
         else:
             self.send_response(404)
             self.end_headers()
@@ -131,23 +142,22 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
             deleted_any = False
             with self.server.app_state.file_lock:
                 for file_path in files_to_check:
-                    if os.path.exists(file_path):
+                    data = generate_dashboard.load_json(file_path, [])
+                    if not isinstance(data, list):
+                        continue
+                    original_len = len(data)
+                    for i in range(len(data)):
+                        ev = data[i]
+                        if (ev.get('timestamp') == timestamp and 
+                            ev.get('sender') == sender and 
+                            ev.get('text') == text):
+                            data.pop(i)
+                            break
+                    if len(data) < original_len:
                         try:
-                            with open(file_path, 'r', encoding='utf-8') as f:
-                                data = json.load(f)
-                            if isinstance(data, list):
-                                original_len = len(data)
-                                for i in range(len(data)):
-                                    ev = data[i]
-                                    if (ev.get('timestamp') == timestamp and 
-                                        ev.get('sender') == sender and 
-                                        ev.get('text') == text):
-                                        data.pop(i)
-                                        break
-                                if len(data) < original_len:
-                                    with open(file_path, 'w', encoding='utf-8') as f:
-                                        json.dump(data, f, ensure_ascii=False, indent=2)
-                                    deleted_any = True
+                            with open(file_path, 'w', encoding='utf-8') as f:
+                                json.dump(data, f, ensure_ascii=False, indent=2)
+                            deleted_any = True
                         except Exception as e:
                             print(f"Error deleting from {file_path}: {e}")
 

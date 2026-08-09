@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Heebo -->
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Shared JS helpers -->
+    <script src="/static/common.js"></script>
     <style>
         body {
             font-family: 'Heebo', sans-serif;
@@ -369,17 +371,7 @@
         }
 
         function loadSenderCookie() {
-            const name = "sender=";
-            const decodedCookie = decodeURIComponent(document.cookie);
-            const ca = decodedCookie.split(';');
-            let savedSender = "";
-            for (let i = 0; i < ca.length; i++) {
-                let c = ca[i].trim();
-                if (c.indexOf(name) == 0) {
-                    savedSender = c.substring(name.length, c.length);
-                    break;
-                }
-            }
+            const savedSender = getCookie('sender');
             if (savedSender) {
                 const senderSelect = document.getElementById('sender');
                 const otherInput = document.getElementById('sender_other');
@@ -400,17 +392,7 @@
 
         // Load feed type from cookie on page load
         function loadFeedTypeCookie() {
-            const name = "feed_type=";
-            const decodedCookie = decodeURIComponent(document.cookie);
-            const ca = decodedCookie.split(';');
-            let savedType = "";
-            for (let i = 0; i < ca.length; i++) {
-                let c = ca[i].trim();
-                if (c.indexOf(name) == 0) {
-                    savedType = c.substring(name.length, c.length);
-                    break;
-                }
-            }
+            const savedType = getCookie('feed_type');
             if (savedType) {
                 document.getElementById('feed_type').value = savedType;
             }
