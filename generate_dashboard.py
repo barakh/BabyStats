@@ -163,7 +163,7 @@ def date_range(start_date, end_date):
 
 
 def build_daily_data(dates, feedings, diapers, pumpings, measurements):
-    """Aggregate per-day totals, returning daily_data and today's logged weights."""
+    """Aggregate per-day totals, returning daily_data plus logged weights/bilirubin by date."""
     daily_data = {d: _empty_day(d) for d in dates}
 
     for f in feedings:
@@ -194,6 +194,7 @@ def build_daily_data(dates, feedings, diapers, pumpings, measurements):
                 daily_data[d]['poop_count'] += 1
 
     weights_logged = {}
+    bilirubin_logged = {}
     for m in measurements:
         d = m['date']
         if d in daily_data:
@@ -202,8 +203,9 @@ def build_daily_data(dates, feedings, diapers, pumpings, measurements):
                 weights_logged[d] = m['value']
             elif m['type'] == 'bilirubin':
                 daily_data[d]['bilirubin'] = m['value']
+                bilirubin_logged[d] = m['value']
 
-    return daily_data, weights_logged
+    return daily_data, weights_logged, bilirubin_logged
 
 
 def _forward_extrapolate(daily_data, start_dt, start_weight):
@@ -325,7 +327,25 @@ def compute_parent_stats(all_events):
     return parent_stats
 
 
-def compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, daily_data, parent_stats):
+def _bilirubin_status(value):
+    """Human-readable jaundice status derived from the latest bilirubin level (mg/dL)."""
+    if value < 15.0:
+        return "מצוין ותקין ✅"
+    if value <= 18.0:
+        return "במעקב צמוד 👀"
+    return "מומלץ ייעוץ רפואי ⚠️"
+
+
+def _bilirubin_banner(value):
+    """One-line jaundice headline for the card, matching the numeric status."""
+    if value < 15.0:
+        return "חופשי מבדיקות! 🎉"
+    if value <= 18.0:
+        return "במעקב צמוד של הרופא 🩺"
+    return "יש לפנות לייעוץ רפואי ⚠️"
+
+
+def compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, bilirubin_logged, daily_data, parent_stats):
     """Compute headline statistics consumed by the dashboard cards and charts."""
     total_pumping_volume = sum(p['amount_ml'] for p in pumpings if p.get('amount_ml') is not None)
     pumping_count = len(pumpings)
@@ -351,6 +371,35 @@ def compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, dai
         total_weight_diff = final_est_weight - weights_logged[w_dates[0]]
         daily_rate = total_weight_diff / total_days if total_days > 0 else 25.0
 
+    # Most recent logged weight, for the "actual weight" card line
+    if weights_logged:
+        last_w_date = max(weights_logged)
+        actual_weight_kg = f"{weights_logged[last_w_date] / 1000:.3f}"
+        actual_weight_date = _to_datetime(last_w_date).strftime("%d/%m")
+    else:
+        actual_weight_kg = "--"
+        actual_weight_date = "--"
+
+    # "חצינו 3 קילו" is only shown when the final estimate really crosses 3kg
+    weight_milestone_label = "(חצינו 3 קילו! 🎉)" if final_est_weight >= 3000 else ""
+
+    # Jaundice card values and status, all derived from logged bilirubin readings
+    if bilirubin_logged:
+        peak_b_date = max(bilirubin_logged, key=bilirubin_logged.get)
+        latest_b_date = max(bilirubin_logged)
+        latest_bilirubin = bilirubin_logged[latest_b_date]
+        latest_bilirubin_display = f"{latest_bilirubin:.1f}"
+        peak_bilirubin = f"{bilirubin_logged[peak_b_date]:.1f}"
+        peak_bilirubin_date = _to_datetime(peak_b_date).strftime("%d/%m")
+        bilirubin_status_v = _bilirubin_status(latest_bilirubin)
+        bilirubin_banner = _bilirubin_banner(latest_bilirubin)
+    else:
+        latest_bilirubin_display = "--"
+        peak_bilirubin = "--"
+        peak_bilirubin_date = "--"
+        bilirubin_status_v = "אין נתונים"
+        bilirubin_banner = "אין נתונים"
+
     total_reports = parent_stats['Tamar']['total'] + parent_stats['Barak']['total']
     if total_reports > 0:
         tamar_pct = round(parent_stats['Tamar']['total'] / total_reports * 100, 1)
@@ -371,6 +420,14 @@ def compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, dai
         'total_poops': total_poops,
         'final_est_weight': final_est_weight,
         'daily_rate': daily_rate,
+        'actual_weight_kg': actual_weight_kg,
+        'actual_weight_date': actual_weight_date,
+        'weight_milestone_label': weight_milestone_label,
+        'latest_bilirubin': latest_bilirubin_display,
+        'bilirubin_banner': bilirubin_banner,
+        'peak_bilirubin': peak_bilirubin,
+        'peak_bilirubin_date': peak_bilirubin_date,
+        'bilirubin_status': bilirubin_status_v,
         'tamar_pct': tamar_pct,
         'barak_pct': barak_pct,
     }
@@ -400,6 +457,14 @@ def build_render_context(dates, start_date, end_date, daily_data, all_events, ho
         'final_weight_kg': f"{summaries['final_est_weight'] / 1000:.3f}",
         'end_day_short': end_day_short,
         'daily_rate': f"{summaries['daily_rate']:.1f}",
+        'actual_weight_kg': summaries['actual_weight_kg'],
+        'actual_weight_date': summaries['actual_weight_date'],
+        'weight_milestone_label': summaries['weight_milestone_label'],
+        'latest_bilirubin': summaries['latest_bilirubin'],
+        'bilirubin_banner': summaries['bilirubin_banner'],
+        'peak_bilirubin': summaries['peak_bilirubin'],
+        'peak_bilirubin_date': summaries['peak_bilirubin_date'],
+        'bilirubin_status': summaries['bilirubin_status'],
         'total_pumping_ml': summaries['total_pumping_volume'],
         'avg_pumping_ml': f"{summaries['avg_pumping_volume']:.1f}",
         'pumping_count': summaries['pumping_count'],
@@ -432,12 +497,12 @@ def run_analysis(app_state=None):
     end_date = max(all_dates) if all_dates else "2026-08-02"
     dates = date_range(start_date, end_date)
 
-    daily_data, weights_logged = build_daily_data(dates, feedings, diapers, pumpings, measurements)
+    daily_data, weights_logged, bilirubin_logged = build_daily_data(dates, feedings, diapers, pumpings, measurements)
     compute_weight_estimates(daily_data, weights_logged)
 
     hourly_avg_volume = compute_hourly_profile(feedings)
     parent_stats = compute_parent_stats(all_events)
-    summaries = compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, daily_data, parent_stats)
+    summaries = compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, bilirubin_logged, daily_data, parent_stats)
 
     context = build_render_context(
         dates, start_date, end_date, daily_data, all_events,
