@@ -1,0 +1,16 @@
+[Unit]
+Description=Baby Snow Tracker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__APP_DIR__
+Environment=PORT=__PORT__
+Environment=DATA_DIR=__DATA_DIR__
+ExecStart=__PYTHON__ __APP_DIR__/http_server.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
