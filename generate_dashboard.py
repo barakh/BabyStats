@@ -430,10 +430,75 @@ def compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, bil
     }
 
 
-def build_render_context(dates, start_date, end_date, daily_data, all_events, hourly_avg_volume, parent_stats, bottle_timer, summaries):
+def compute_sleep_data(all_events, dates):
+    """Detect sleep episodes from gaps longer than 1 hour between non-pumping events.
+
+    Pumping events are excluded from the timeline (they capture parent activity, not
+    baby wakefulness). Whenever more than an hour passes between consecutive care
+    events (feeding/diaper/measurement/etc.), the baby was probably sleeping: the
+    nap is assumed to start 15 minutes after the last event and end at the next event.
+    """
+    care_events = [ev for ev in all_events if ev.get('type') != 'pumping']
+    care_events.sort(key=itemgetter('timestamp'))
+
+    episodes = []
+    for i in range(1, len(care_events)):
+        prev, nxt = care_events[i - 1], care_events[i]
+        try:
+            prev_dt = datetime.fromisoformat(prev['timestamp'])
+            nxt_dt = datetime.fromisoformat(nxt['timestamp'])
+        except Exception:
+            continue
+        gap_seconds = (nxt_dt - prev_dt).total_seconds()
+        if gap_seconds > 3600:
+            start_dt = prev_dt + timedelta(minutes=15)
+            end_dt = nxt_dt
+            hours = (end_dt - start_dt).total_seconds() / 3600.0
+            if hours > 0:
+                episodes.append({
+                    'start': start_dt.isoformat(sep=' '),
+                    'end': end_dt.isoformat(sep=' '),
+                    'date': start_dt.strftime('%Y-%m-%d'),
+                    'date_formatted': start_dt.strftime('%d/%m'),
+                    'start_time': start_dt.strftime('%H:%M'),
+                    'end_time': end_dt.strftime('%H:%M'),
+                    'duration_h': round(hours, 2),
+                })
+
+    daily_sleep = {d: 0.0 for d in dates}
+    for ep in episodes:
+        daily_sleep[ep['date']] += ep['duration_h']
+
+    total_hours = sum(ep['duration_h'] for ep in episodes)
+    count = len(episodes)
+    avg_duration_h = total_hours / count if count else 0.0
+    avg_per_day_h = total_hours / len(dates) if dates else 0.0
+    longest = max(episodes, key=lambda e: e['duration_h']) if episodes else None
+
+    stats = {
+        'episodes': count,
+        'total_hours': round(total_hours, 1),
+        'avg_duration_min': round(avg_duration_h * 60, 0) if count else 0,
+        'avg_per_day_h': round(avg_per_day_h, 1),
+        'longest_duration_min': round(longest['duration_h'] * 60) if longest else 0,
+        'longest_start': longest['start_time'] if longest else '--',
+        'longest_date': longest['date_formatted'] if longest else '--',
+    }
+    return episodes, daily_sleep, stats
+
+
+def build_render_context(dates, start_date, end_date, daily_data, all_events, hourly_avg_volume, parent_stats, bottle_timer, summaries, sleep_episodes=None, sleep_daily=None, sleep_stats=None):
     """Assemble everything the dashboard template needs, ready for token injection."""
     daily_data_list = [daily_data[d] for d in dates]
     recent_events_subset = all_events[-150:] if len(all_events) > 150 else all_events
+
+    sleep_episodes = sleep_episodes or []
+    sleep_daily = sleep_daily or {}
+    sleep_stats = sleep_stats or {
+        'episodes': 0, 'total_hours': 0.0, 'avg_duration_min': 0,
+        'avg_per_day_h': 0.0, 'longest_duration_min': 0, 'longest_start': '--', 'longest_date': '--',
+    }
+    sleep_daily_list = [round(sleep_daily[d], 2) for d in dates]
 
     start_date_formatted = _to_datetime(start_date).strftime("%d/%m/%Y")
     end_date_formatted = _to_datetime(end_date).strftime("%d/%m/%Y")
@@ -480,6 +545,15 @@ def build_render_context(dates, start_date, end_date, daily_data, all_events, ho
         'all_events_json': json.dumps(recent_events_subset, ensure_ascii=False),
         'bottle_timer_json': json.dumps(bottle_timer, ensure_ascii=False),
         'hourly_avg_json': json.dumps(hourly_avg_volume),
+        'sleep_episodes_json': json.dumps(sleep_episodes, ensure_ascii=False),
+        'sleep_daily_json': json.dumps(sleep_daily_list),
+        'sleep_episodes_count': sleep_stats['episodes'],
+        'sleep_total_hours': f"{sleep_stats['total_hours']:.1f}",
+        'sleep_avg_duration_min': f"{sleep_stats['avg_duration_min']:.0f}",
+        'sleep_avg_per_day': f"{sleep_stats['avg_per_day_h']:.1f}",
+        'sleep_longest_min': f"{sleep_stats['longest_duration_min']:.0f}",
+        'sleep_longest_start': sleep_stats['longest_start'],
+        'sleep_longest_date': sleep_stats['longest_date'],
     }
 
 
@@ -500,10 +574,12 @@ def run_analysis(app_state=None):
     hourly_avg_volume = compute_hourly_profile(feedings)
     parent_stats = compute_parent_stats(all_events)
     summaries = compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, bilirubin_logged, daily_data, parent_stats)
+    sleep_episodes, sleep_daily, sleep_stats = compute_sleep_data(all_events, dates)
 
     context = build_render_context(
         dates, start_date, end_date, daily_data, all_events,
         hourly_avg_volume, parent_stats, bottle_timer, summaries,
+        sleep_episodes, sleep_daily, sleep_stats,
     )
     html_content = render_template("dashboard.html", **context)
 
