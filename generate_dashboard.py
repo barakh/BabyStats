@@ -467,7 +467,8 @@ def compute_sleep_data(all_events, dates):
 
     daily_sleep = {d: 0.0 for d in dates}
     for ep in episodes:
-        daily_sleep[ep['date']] += ep['duration_h']
+        if ep['date'] in daily_sleep:
+            daily_sleep[ep['date']] += ep['duration_h']
 
     total_hours = sum(ep['duration_h'] for ep in episodes)
     count = len(episodes)
@@ -487,7 +488,76 @@ def compute_sleep_data(all_events, dates):
     return episodes, daily_sleep, stats
 
 
-def build_render_context(dates, start_date, end_date, daily_data, all_events, hourly_avg_volume, parent_stats, bottle_timer, summaries, sleep_episodes=None, sleep_daily=None, sleep_stats=None):
+def _hour_diff(h1, h2):
+    """Circular hour distance on a 24h clock."""
+    return min((h1 - h2) % 24, (h2 - h1) % 24)
+
+
+def compute_wakeup_prediction(all_events):
+    """Estimate the baby's next wakeup by projecting the full sleep-wake cycle.
+
+    Anchored on the last non-pumping event, we add the typical awake period
+    (mean gap between events <= 1h) to get the next sleep start, then add a nap
+    duration predicted from the median of sleep episodes from the last 3 days
+    that started at a similar time of day (+/- 2 hours).
+    """
+    care_events = [ev for ev in all_events if ev.get('type') != 'pumping']
+    care_events.sort(key=itemgetter('timestamp'))
+
+    timestamps = []
+    for ev in care_events:
+        try:
+            timestamps.append(datetime.fromisoformat(ev['timestamp']))
+        except Exception:
+            continue
+    if not timestamps:
+        return None
+
+    awake_gaps = []
+    for a, b in zip(timestamps, timestamps[1:]):
+        gap = (b - a).total_seconds()
+        if 0 < gap <= 3600:
+            awake_gaps.append(gap)
+
+    last_dt = timestamps[-1]
+    avg_awake_h = (sum(awake_gaps) / len(awake_gaps) / 3600.0) if awake_gaps else 15.0 / 60.0
+    sleep_start_dt = last_dt + timedelta(hours=avg_awake_h)
+
+    # Nap duration from the last 3 days, conditioned on the sleep-start hour
+    cutoff = sleep_start_dt - timedelta(days=3)
+    episodes, _, _ = compute_sleep_data(all_events, [])
+    recent = []
+    for ep in episodes:
+        try:
+            start_dt = datetime.fromisoformat(ep['start'])
+        except Exception:
+            continue
+        if start_dt >= cutoff:
+            recent.append((start_dt, ep['duration_h']))
+
+    def _duration_near(hour):
+        candidates = sorted(d for s, d in recent if _hour_diff(s.hour, hour) <= 2)
+        if len(candidates) >= 2:
+            return candidates[len(candidates) // 2]
+        if recent:
+            all_durations = sorted(d for _, d in recent)
+            return all_durations[len(all_durations) // 2]
+        return 1.4  # sensible newborn nap fallback
+
+    nap_h = _duration_near(sleep_start_dt.hour)
+    wakeup_dt = sleep_start_dt + timedelta(hours=nap_h)
+
+    return {
+        'last_event_dt': last_dt,
+        'awake_min': round(avg_awake_h * 60),
+        'nap_min': round(nap_h * 60),
+        'sleep_start_hhmm': sleep_start_dt.strftime('%H:%M'),
+        'wakeup_hhmm': wakeup_dt.strftime('%H:%M'),
+        'wakeup_date': wakeup_dt.strftime('%d/%m'),
+    }
+
+
+def build_render_context(dates, start_date, end_date, daily_data, all_events, hourly_avg_volume, parent_stats, bottle_timer, summaries, sleep_episodes=None, sleep_daily=None, sleep_stats=None, wakeup_pred=None):
     """Assemble everything the dashboard template needs, ready for token injection."""
     daily_data_list = [daily_data[d] for d in dates]
     recent_events_subset = all_events[-150:] if len(all_events) > 150 else all_events
@@ -499,6 +569,11 @@ def build_render_context(dates, start_date, end_date, daily_data, all_events, ho
         'avg_per_day_h': 0.0, 'longest_duration_min': 0, 'longest_start': '--', 'longest_date': '--',
     }
     sleep_daily_list = [round(sleep_daily[d], 2) for d in dates]
+
+    wakeup_pred = wakeup_pred or {
+        'awake_min': 0, 'nap_min': 0, 'sleep_start_hhmm': '--',
+        'wakeup_hhmm': '--', 'wakeup_date': '--',
+    }
 
     start_date_formatted = _to_datetime(start_date).strftime("%d/%m/%Y")
     end_date_formatted = _to_datetime(end_date).strftime("%d/%m/%Y")
@@ -554,6 +629,11 @@ def build_render_context(dates, start_date, end_date, daily_data, all_events, ho
         'sleep_longest_min': f"{sleep_stats['longest_duration_min']:.0f}",
         'sleep_longest_start': sleep_stats['longest_start'],
         'sleep_longest_date': sleep_stats['longest_date'],
+        'wakeup_hhmm': wakeup_pred['wakeup_hhmm'],
+        'wakeup_date': wakeup_pred['wakeup_date'],
+        'wakeup_sleep_start': wakeup_pred['sleep_start_hhmm'],
+        'wakeup_awake_min': f"{wakeup_pred['awake_min']:.0f}",
+        'wakeup_nap_min': f"{wakeup_pred['nap_min']:.0f}",
     }
 
 
@@ -575,11 +655,12 @@ def run_analysis(app_state=None):
     parent_stats = compute_parent_stats(all_events)
     summaries = compute_summaries(end_date, feedings, diapers, pumpings, weights_logged, bilirubin_logged, daily_data, parent_stats)
     sleep_episodes, sleep_daily, sleep_stats = compute_sleep_data(all_events, dates)
+    wakeup_pred = compute_wakeup_prediction(all_events)
 
     context = build_render_context(
         dates, start_date, end_date, daily_data, all_events,
         hourly_avg_volume, parent_stats, bottle_timer, summaries,
-        sleep_episodes, sleep_daily, sleep_stats,
+        sleep_episodes, sleep_daily, sleep_stats, wakeup_pred,
     )
     html_content = render_template("dashboard.html", **context)
 
