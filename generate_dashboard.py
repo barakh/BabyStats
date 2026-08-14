@@ -501,7 +501,7 @@ def compute_wakeup_prediction(all_events):
     duration predicted from the median of sleep episodes from the last 3 days
     that started at a similar time of day (+/- 2 hours).
     """
-    care_events = [ev for ev in all_events if ev.get('type') != 'pumping']
+    care_events = [ev for ev in all_events if ev.get('type') in ('feeding', 'diaper')]
     care_events.sort(key=itemgetter('timestamp'))
 
     timestamps = []
@@ -525,7 +525,8 @@ def compute_wakeup_prediction(all_events):
 
     # Nap duration from the last 3 days, conditioned on the sleep-start hour
     cutoff = sleep_start_dt - timedelta(days=3)
-    episodes, _, _ = compute_sleep_data(all_events, [])
+    feeding_diaper = [ev for ev in all_events if ev.get('type') in ('feeding', 'diaper')]
+    episodes, _, _ = compute_sleep_data(feeding_diaper, [])
     recent = []
     for ep in episodes:
         try:
