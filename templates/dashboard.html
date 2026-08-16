@@ -488,34 +488,37 @@
         
         console.log("Loaded Baby Data:", dailyData);
 
+        const feedingDays = dailyData.slice(-30);
+        const diaperDays = dailyData.slice(-14);
+
         // 1. Feeding stacked bar chart
         const feedingCtx = document.getElementById('feedingChart').getContext('2d');
         new Chart(feedingCtx, {
             type: 'bar',
             data: {
-                labels: dailyData.map(d => d.date_formatted),
+                labels: feedingDays.map(d => d.date_formatted),
                 datasets: [
                     {
                         label: 'חלב אם שאוב',
-                        data: dailyData.map(d => d.breast_milk),
+                        data: feedingDays.map(d => d.breast_milk),
                         backgroundColor: '#38bdf8',
                         stack: 'Stack 0',
                     },
                     {
                         label: 'תמ"ל (פורמולה)',
-                        data: dailyData.map(d => d.formula),
+                        data: feedingDays.map(d => d.formula),
                         backgroundColor: '#f97316',
                         stack: 'Stack 0',
                     },
                     {
                         label: 'קולוסטרום',
-                        data: dailyData.map(d => d.colostrum),
+                        data: feedingDays.map(d => d.colostrum),
                         backgroundColor: '#fbbf24',
                         stack: 'Stack 0',
                     },
                     {
                         label: 'מעורב / בקבוק כללי',
-                        data: dailyData.map(d => d.mixed + d.unspecified_bottle),
+                        data: feedingDays.map(d => d.mixed + d.unspecified_bottle),
                         backgroundColor: '#a855f7',
                         stack: 'Stack 0',
                     }
@@ -533,7 +536,7 @@
                         callbacks: {
                             afterBody: function(context) {
                                 const index = context[0].dataIndex;
-                                const bfCount = dailyData[index].breastfeeding_count;
+                                const bfCount = feedingDays[index].breastfeeding_count;
                                 if (bfCount > 0) {
                                     return `הנקה ישירה: ${bfCount} פעמים 🫶🏻`;
                                 }
@@ -550,16 +553,16 @@
         new Chart(diapersCtx, {
             type: 'bar',
             data: {
-                labels: dailyData.map(d => d.date_formatted),
+                labels: diaperDays.map(d => d.date_formatted),
                 datasets: [
                     {
                         label: '💦 פיפי',
-                        data: dailyData.map(d => d.pee_count),
+                        data: diaperDays.map(d => d.pee_count),
                         backgroundColor: '#60a5fa',
                     },
                     {
                         label: '💩 קקי',
-                        data: dailyData.map(d => d.poop_count),
+                        data: diaperDays.map(d => d.poop_count),
                         backgroundColor: '#b45309',
                     }
                 ]
@@ -574,6 +577,22 @@
         });
 
         // 3. Weight Chart
+        const weightValues = dailyData
+            .map(d => d.weight != null ? d.weight : d.weight_estimate)
+            .filter(v => v != null);
+        let weightMin = 2800, weightMax = 3100;
+        if (weightValues.length > 0) {
+            const wLow = Math.min(...weightValues);
+            const wHigh = Math.max(...weightValues);
+            const padding = Math.max(50, Math.round((wHigh - wLow) * 0.15));
+            weightMin = Math.floor((wLow - padding) / 50) * 50;
+            weightMax = Math.ceil((wHigh + padding) / 50) * 50;
+            if (weightMax - weightMin < 150) {
+                const mid = (weightMin + weightMax) / 2;
+                weightMin = Math.round(mid - 75);
+                weightMax = Math.round(mid + 75);
+            }
+        }
         const weightCtx = document.getElementById('weightChart').getContext('2d');
         new Chart(weightCtx, {
             type: 'line',
@@ -612,7 +631,7 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    y: { min: 2800, max: 3100, title: { display: true, text: 'משקל בגרמים (g)' } }
+                    y: { min: weightMin, max: weightMax, title: { display: true, text: 'משקל בגרמים (g)' } }
                 }
             }
         });
