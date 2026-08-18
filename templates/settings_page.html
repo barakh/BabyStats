@@ -1,13 +1,23 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
+    <script>
+        (function () {
+            var m = document.cookie.match(/(?:^|;\s*)theme=([^;]+)/);
+            var theme = m ? decodeURIComponent(m[1]) : '';
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>הגדרות תצוגה - בייבי סנואו ⚙️</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
     <!-- Shared JS helpers -->
     <script src="/static/common.js"></script>
+    <!-- Dark mode styles -->
+    <link rel="stylesheet" href="/static/dark-mode.css">
     <style>
         body {
             font-family: 'Heebo', sans-serif;
@@ -27,9 +37,14 @@
                     <p class="text-sm text-blue-100">התאם אישית והסתר כל כרטיס בלוח הבקרה</p>
                 </div>
             </div>
-            <a href="/" class="bg-white/15 text-white hover:bg-white/25 px-3 py-1.5 rounded-lg text-sm font-bold transition flex items-center gap-1 border border-white/10">
-                ↩️ חזרה
-            </a>
+            <div class="flex items-center gap-2">
+                <button id="themeToggleBtn" onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-white/15 text-white hover:bg-white/25 border border-white/20 shadow-md font-bold text-base flex items-center justify-center transition shrink-0" title="מעבר למצב כהה">
+                    <span>🌙</span>
+                </button>
+                <a href="/" class="bg-white/15 text-white hover:bg-white/25 px-3 py-1.5 rounded-lg text-sm font-bold transition flex items-center gap-1 border border-white/10">
+                    ↩️ חזרה
+                </a>
+            </div>
         </div>
     </header>
 
@@ -247,6 +262,7 @@
         }
 
         // Load on load
+        applyTheme();
         loadDisplayPreferences();
     </script>
 </body>

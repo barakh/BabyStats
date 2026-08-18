@@ -100,7 +100,12 @@ class BabyStatusHandler(http.server.BaseHTTPRequestHandler):
         rel_path = path[len("/static/"):]
         file_path = os.path.join(self.server.app_state.base_dir, "static", rel_path)
         if os.path.isfile(file_path):
-            content_type = "text/javascript; charset=utf-8" if file_path.endswith(".js") else "application/octet-stream"
+            if file_path.endswith(".js"):
+                content_type = "text/javascript; charset=utf-8"
+            elif file_path.endswith(".css"):
+                content_type = "text/css; charset=utf-8"
+            else:
+                content_type = "application/octet-stream"
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.end_headers()
