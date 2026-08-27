@@ -88,7 +88,7 @@
             </div>
 
             <!-- Single Form -->
-            <form action="/add" method="POST" onsubmit="saveSenderCookie(); saveFeedTypeCookie();" class="space-y-3">
+            <form action="/add" method="POST" onsubmit="saveSenderCookie(); saveFeedTypeCookie(); disableSubmit(this);" class="space-y-3">
                 <!-- Hidden Field to pass active event_type -->
                 <input type="hidden" name="event_type" id="event_type" value="feeding">
 
@@ -285,7 +285,7 @@
                 </div>
 
                 <!-- Submit Button -->
-                <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-black py-2.5 px-4 rounded-lg shadow-lg hover:shadow-xl transition transform active:scale-[0.98] text-xl flex justify-center items-center gap-2">
+                <button type="submit" id="submit-btn" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-black py-2.5 px-4 rounded-lg shadow-lg hover:shadow-xl transition transform active:scale-[0.98] text-xl flex justify-center items-center gap-2">
                     <span>💾</span> שמירה ועדכון הדוח
                 </button>
             </form>
@@ -475,6 +475,14 @@
                 }
             }
         });
+
+        // Guard against accidental double-submit
+        function disableSubmit(form) {
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            btn.style.pointerEvents = 'none';
+        }
 
         // Run on load
         applyTheme();
