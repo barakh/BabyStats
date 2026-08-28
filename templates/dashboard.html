@@ -154,6 +154,17 @@
                     <span id="lastHourPee">💦 0</span>
                 </div>
             </div>
+            <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between">
+                <div class="text-sm font-black text-slate-650 flex items-center gap-1.5">
+                    <span>📅</span>
+                    <span>ביממה האחרונה:</span>
+                </div>
+                <div class="flex items-center gap-4 text-base font-black text-slate-800 font-bold">
+                    <span id="lastDayFeed">🍼 0</span>
+                    <span id="lastDayPoop">💩 0</span>
+                    <span id="lastDayPee">💦 0</span>
+                </div>
+            </div>
             <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between text-sm">
                 <div class="text-slate-500 font-bold flex items-center gap-1.5">
                     <span>⏰</span>
@@ -1014,7 +1025,6 @@
                         <span class="text-2xl">☀️❌</span>
                         <div>
                             <h3 class="text-sm font-black">ויטמין די יומי</h3>
-                            <p class="text-[11px] text-amber-600 font-bold mt-0.5">טרם ניתן היום - נא להעניק את מנת הוויטמין די היומית</p>
                         </div>
                     </div>
                 `;
@@ -1053,7 +1063,6 @@
                         <span class="text-2xl">🧼❌</span>
                         <div>
                             <h3 class="text-sm font-black">סטריליזציה יומית</h3>
-                            <p class="text-[11px] text-amber-600 font-bold mt-0.5">טרם בוצעה היום - נא לחטא את הבקבוקים והמוצצים</p>
                         </div>
                     </div>
                 `;
@@ -1086,6 +1095,34 @@
             document.getElementById('lastHourFeed').innerHTML = `🍼 ${totalFeed}`;
             document.getElementById('lastHourPoop').innerHTML = `💩 ${totalPoo}`;
             document.getElementById('lastHourPee').innerHTML = `💦 ${totalPee}`;
+        }
+
+        // 9a. Calculate and update stats for events in the last 24 hours
+        function updateLastDayStats() {
+            const now = new Date();
+            const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            
+            let totalFeed = 0;
+            let totalPoo = 0;
+            let totalPee = 0;
+            
+            allEvents.forEach(ev => {
+                const evTime = new Date(ev.timestamp);
+                if (evTime >= oneDayAgo && evTime <= now) {
+                    if (ev.type === 'feeding') {
+                        if (ev.amount_ml) {
+                            totalFeed += ev.amount_ml;
+                        }
+                    } else if (ev.type === 'diaper') {
+                        if (ev.poop === true || (ev.text && ev.text.includes('💩'))) totalPoo++;
+                        if (ev.pee === true || (ev.text && ev.text.includes('💦'))) totalPee++;
+                    }
+                }
+            });
+            
+            document.getElementById('lastDayFeed').innerHTML = `🍼 ${totalFeed}`;
+            document.getElementById('lastDayPoop').innerHTML = `💩 ${totalPoo}`;
+            document.getElementById('lastDayPee').innerHTML = `💦 ${totalPee}`;
         }
 
         // 10. Show and Hide Delete Confirmation Banner
@@ -1137,10 +1174,12 @@
         checkVitaminD();
         checkSterilization();
         updateLastHourStats();
+        updateLastDayStats();
         applyCardDisplayPreferences();
         
         // Refresh last hour stats periodically as time passes
         setInterval(updateLastHourStats, 10000);
+        setInterval(updateLastDayStats, 10000);
     </script>
 
     <!-- Delete Confirmation Banner -->
