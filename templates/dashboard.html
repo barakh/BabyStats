@@ -195,6 +195,20 @@
             </div>
         </div>
 
+        <!-- Last 24 Hours Milk Consumption Per Hour -->
+        <div id="hourly24hChartCard" class="card p-6 mb-5 bg-white border border-slate-100 shadow-md">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">🍼 צריכת חלב ב-24 השעות האחרונות</h3>
+                    <p class="text-xs text-slate-400">חלוקה לפי שעות — נפח החלב הכולל שנצרך בכל שעה</p>
+                </div>
+                <span id="hourly24hTotalLabel" class="metric-badge bg-cyan-100 text-cyan-600 font-bold text-sm px-3 py-1 rounded-full">0 מ"ל</span>
+            </div>
+            <div class="h-[250px]">
+                <canvas id="hourly24hChart"></canvas>
+            </div>
+        </div>
+
         <!-- Quick Summary Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <!-- Feedings card -->
@@ -1125,6 +1139,75 @@
             document.getElementById('lastDayPee').innerHTML = `💦 ${totalPee}`;
         }
 
+        // 9b. Last 24h milk consumption per hour chart
+        let hourly24hChart = null;
+        function renderHourly24hChart() {
+            const ctx = document.getElementById('hourly24hChart');
+            if (!ctx) return;
+
+            const now = new Date();
+            const cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            const recentFeedings = allEvents.filter(ev => {
+                const t = new Date(ev.timestamp).getTime();
+                return ev.type === 'feeding' && ev.amount_ml && Number.isFinite(t) && t >= cutoff.getTime();
+            });
+
+            const hourlyData = Array(24).fill(0);
+            const startHour = cutoff.getHours();
+            recentFeedings.forEach(ev => {
+                const dt = new Date(ev.timestamp);
+                const slot = (dt.getHours() - startHour + 24) % 24;
+                hourlyData[slot] += ev.amount_ml;
+            });
+
+            const grandTotal = hourlyData.reduce((a, b) => a + b, 0);
+            const totalLabel = document.getElementById('hourly24hTotalLabel');
+            if (totalLabel) {
+                totalLabel.textContent = grandTotal + ' מ"ל';
+            }
+
+            const labels = [];
+            for (let i = 0; i < 24; i++) {
+                labels.push(((startHour + i) % 24).toString().padStart(2, '0') + ':00');
+            }
+
+            if (hourly24hChart) {
+                hourly24hChart.data.labels = labels;
+                hourly24hChart.data.datasets[0].data = hourlyData;
+                hourly24hChart.update();
+            } else {
+                hourly24hChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'כמות חלב (מ"ל)',
+                            data: hourlyData,
+                            backgroundColor: '#06b6d4',
+                            borderRadius: 4,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: 'שעה' } },
+                            y: { title: { display: true, text: 'מ"ל חלב' }, beginAtZero: true }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.raw + ' מ"ל';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
         // 10. Show and Hide Delete Confirmation Banner
         function showDeleteBanner(ev) {
             const banner = document.getElementById('deleteConfirmBanner');
@@ -1175,11 +1258,13 @@
         checkSterilization();
         updateLastHourStats();
         updateLastDayStats();
+        renderHourly24hChart();
         applyCardDisplayPreferences();
         
         // Refresh last hour stats periodically as time passes
         setInterval(updateLastHourStats, 10000);
         setInterval(updateLastDayStats, 10000);
+        setInterval(renderHourly24hChart, 60000);
     </script>
 
     <!-- Delete Confirmation Banner -->
