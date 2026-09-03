@@ -1154,10 +1154,13 @@
 
             const hourlyData = Array(24).fill(0);
             const startHour = cutoff.getHours();
+            const hourMs = 60 * 60 * 1000;
             recentFeedings.forEach(ev => {
                 const dt = new Date(ev.timestamp);
-                const slot = (dt.getHours() - startHour + 24) % 24;
-                hourlyData[slot] += ev.amount_ml;
+                const slot = Math.floor((dt.getTime() - cutoff.getTime()) / hourMs);
+                if (slot >= 0 && slot < 24) {
+                    hourlyData[slot] += ev.amount_ml;
+                }
             });
 
             const grandTotal = hourlyData.reduce((a, b) => a + b, 0);
